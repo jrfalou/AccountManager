@@ -1,63 +1,93 @@
 import React from 'react';
-import { makeStyles } from '@material-ui/core/styles';
-import Grid from '@material-ui/core/Grid';
-// import FormLabel from '@material-ui/core/FormLabel';
-// import FormControlLabel from '@material-ui/core/FormControlLabel';
-// import RadioGroup from '@material-ui/core/RadioGroup';
-// import Radio from '@material-ui/core/Radio';
-// import Paper from '@material-ui/core/Paper';
-// import SimpleTable from './Table'
-import CheckBoxGroup from './CheckBoxGroup'
-import { Paper } from '@material-ui/core';
-import EnhancedTable from './EnhancedTable'
 
-const useStyles = makeStyles(theme => ({
-  root: {
-    // flexGrow: 1,
-    // border: 1,
-  },
-  paper: {
-    height: 140,
-    width: 100,
-  },
-  control: {
-    // padding: theme.spacing(2),
-  },
-}));
+//import from material-ui
+// import { makeStyles } from '@material-ui/core/styles';
+import Grid from '@material-ui/core/Grid';
+import { Paper, Typography } from '@material-ui/core';
+
+//import from my components
+import ModalPage from './ModalNewTransactions'
+
+//import from AgGrid
+import { AgGridReact } from 'ag-grid-react';
+import 'ag-grid-community/dist/styles/ag-grid.css';
+import 'ag-grid-community/dist/styles/ag-theme-balham.css';
 
 export default function TransactionsGrid(props) {
-  const [transactions, setTransactions] = React.useState(props.transactions);
-  const [groups, setGroups] = React.useState(props.groups);
-  const [accounts, setAccounts] = React.useState(props.accounts);
-  const classes = useStyles();
-
+  const [dbTransactions, setDbTransactions] = React.useState(props.dbTransactions);
+  // const [newTransactions, setNewTransactions] = React.useState(props.newTransactions);
+  // const [groups, setGroups] = React.useState(props.groups);
+  // const [accounts, setAccounts] = React.useState(props.accounts);
+  
   React.useEffect(() => {
-    setTransactions(props.transactions);
-    setGroups(props.groups);
-    setAccounts(props.accounts);
-  }, [props.transactions, props.groups, props.accounts]);
+    setDbTransactions(props.dbTransactions);
+    // setGroups(props.groups);
+    // setAccounts(props.accounts);
+  }, [props.dbTransactions]);
+
+  const onGridReady  = params => {
+    new Promise(resolve => {
+      setTimeout(() => {
+          resolve();
+          // params.api.sizeColumnsToFit();
+          params.columnApi.autoSizeColumns(['date', 'origin', 'description','amount','group']);
+        }, 1000
+      );
+    })
+  };
 
   return (
-    <Grid container className={classes.root} spacing={2} alignItems={'flex-start'}>
-      <Grid item xs={6}>
-        <EnhancedTable transactions={transactions}/>
-      </Grid>
-      <Grid item xs={6}>
-        {/* <Paper className={classes.control}>
-        </Paper> */}
-        <Grid container spacing={2} direction={'column'}>
-            <Grid item xs={6}>
-                <Paper>
-                    <CheckBoxGroup rows={groups} groupName={'Groups'}/>
-                </Paper>
-            </Grid>
-            <Grid item xs={6}>
-                <Paper>
-                    <CheckBoxGroup rows={accounts} groupName={'Accounts'}/>
-                </Paper>
-            </Grid>
+    <Paper>
+      <div>
+        <Grid container alignItems={'flex-start'}>
+          <Grid item xs={9}>
+            <Typography>PUT PANEL HERE!</Typography>
+          </Grid>
+          <Grid item>
+            <ModalPage 
+              modal={false} 
+              title="Add transactions" 
+              columns={[
+                { title: 'Date', field: 'date' },
+                { title: 'Origin', field: 'origin' },
+                { title: 'Description', field: 'description' },
+                { title: 'Amount', field: 'amount', type: 'numeric' },
+                { title: 'Group', field: 'group' },
+                // {
+                //   title: 'Birth Place',
+                //   field: 'birthCity',
+                //   lookup: { 34: 'İstanbul', 63: 'Şanlıurfa' },
+                // },
+              ]}>
+            </ModalPage>
+          </Grid>
         </Grid>
-      </Grid>
-    </Grid>
+      </div>
+      <div 
+        className="ag-theme-balham"
+        style={{ 
+        height: '700px', 
+        /*width: '600px'*/ }} 
+      >
+        <AgGridReact
+          rowSelection="multiple"
+          pagination={true}
+          // defaultColDef= {[{resizable: true}]}
+          columnDefs={[
+            { headerName: 'Date', field: 'date', sortable: true, filter: true, checkboxSelection: true, resizable: true },
+            { headerName: 'Origin', field: 'origin', sortable: true, filter: true, resizable: true },
+            { headerName: 'Description', field: 'description', sortable: true, filter: true, resizable: true, maxWidth: 200 },
+            { headerName: 'Amount', field: 'amount', sortable: true, filter: true, resizable: true },
+            { headerName: 'Group', field: 'group', sortable: true, filter: true, resizable: true },
+            { headerName: 'Id', field:'id', sortable: false, filter: true, hide: true, resizable: true }
+          ]}
+          rowData={dbTransactions}
+
+          // events
+          onGridReady={onGridReady}>
+
+        </AgGridReact>
+      </div>
+    </Paper>
   );
 }

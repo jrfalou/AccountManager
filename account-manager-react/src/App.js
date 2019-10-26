@@ -1,48 +1,50 @@
+//external libraries imports
 import React, { Component } from 'react'
-//import NavBar from './components/NavBar'
-//import CoursesList from './components/CoursesList'
-// import SimpleTable from './components/Table'
+import Grid from '@material-ui/core/Grid'
+import { Paper } from '@material-ui/core'
+
+//import my components
 import TransactionsGrid from './components/TransactionsGrid'
-import MainMenu from './components/MainMenu'
 
-// const Http = new XMLHttpRequest();
-// const url='http://localhost:4996/booksApi';
-// Http.open("GET", url);
-// Http.send();
-
-//Http.onreadystatechange = (e) => {
-  //serverContent = Http.responseText;
-  //console.log(serverContent);
-//}
+//below is temp import
+import CheckBoxGroup from './components/CheckBoxGroup'
+import TreeviewExample from './components/TreeView'
 
 class App extends Component {
   constructor(props){
     super(props);
     this.state={
-      transactions:[],
-      groups:[],
-      accounts:[],
+      dbTransactions:[],
+      newTransactions:[],
+      dbGroups:[],
+      newGroups:[],
+      dbAccounts:[],
+      newAccounts:[],
     }
   }
 
-  doFetch(){
-    this.fetchTransactions();
-    this.fetchGroups();
-    this.fetchAccounts();
+  //#region fetch from flask distant Api
+  doFetchAll(){
+    this.doFetch('transactions', this.state.dbTransactions);
+    this.doFetch('groups', this.state.dbGroups);
+    this.doFetch('accounts', this.state.dbAccounts);
   }
 
-  fetchTransactions(){
-    fetch("http://localhost:4996/transactions")
+  doFetch = (fetchType) => {
+    var mainPath = "http://localhost:4996/";
+    var fullPath = mainPath.concat(fetchType);
+    
+    fetch(fullPath)
     .then(res => res.json())
     .then(
       (result) => {
+        console.log(result);
         this.setState({
-          transactions: result.transactions,
+          dbTransactions: fetchType === 'transactions' ? result[fetchType] : this.state.dbTransactions,
+          dbGroups: fetchType === 'groups' ? result[fetchType] : this.state.dbGroups,
+          dbAccounts: fetchType === 'accounts' ? result[fetchType] : this.state.dbAccounts,
         });
       },
-      // Note: it's important to handle errors here
-      // instead of a catch() block so that we don't swallow
-      // exceptions from actual bugs in components.
       (error) => {
         console.log('ERROR');
         this.setState({
@@ -53,76 +55,49 @@ class App extends Component {
     )
     .catch((e) => console.log(`Error! ${e.message}`));
   }
+  //#endregion
 
-  fetchGroups(){
-    fetch("http://localhost:4996/groups")
-    .then(res => res.json())
-    .then(
-      (result) => {
-        this.setState({
-          groups: result.groups,
-        });
-      },
-      // Note: it's important to handle errors here
-      // instead of a catch() block so that we don't swallow
-      // exceptions from actual bugs in components.
-      (error) => {
-        console.log('ERROR');
-        this.setState({
-          //isLoaded: false,
-          // error
-        });
-      }
-    )
-    .catch((e) => console.log(`Error! ${e.message}`));
-  }
-
-  fetchAccounts(){
-    fetch("http://localhost:4996/accounts")
-    .then(res => res.json())
-    .then(
-      (result) => {
-        this.setState({
-          accounts: result.accounts,
-        });
-      },
-      // Note: it's important to handle errors here
-      // instead of a catch() block so that we don't swallow
-      // exceptions from actual bugs in components.
-      (error) => {
-        console.log('ERROR');
-        this.setState({
-          //isLoaded: false,
-          // error
-        });
-      }
-    )
-    .catch((e) => console.log(`Error! ${e.message}`));
-  }
-
+  //#region component mount events
   componentDidMount() {
-    this.doFetch();
+    this.doFetchAll();
     //this.timer = setInterval(() => this.doFetch(), 5000);
     console.log('componentDidMount');
-    // console.log(this.state);
   }
 
   componentWillUnmount() {
     clearInterval(this.timer);
     this.timer = null;
   }
+  //#endregion
 
   render() {
     return (
-      <div>
-        {/* <NavBar />
-        <CoursesList /> */}
-        <MainMenu />
-        <TransactionsGrid 
-          transactions={this.state.transactions} 
-          groups={this.state.groups} 
-          accounts={this.state.accounts}
-        />
+      <div>    
+        <Grid container spacing={2} alignItems={'flex-start'}>
+          <Grid item xs={6}>
+            <TransactionsGrid dbTransactions={this.state.dbTransactions}></TransactionsGrid>
+          </Grid>
+          <Grid item xs={6}>
+            <Paper>
+              <Grid container spacing={2} direction={'column'}>
+                <Grid item xs={6}>
+                  <Paper>
+                    <CheckBoxGroup 
+                      rows={this.state.dbGroups} 
+                      acc={this.state.dbAccounts} 
+                      groupName={'Groups'}/>
+                  </Paper>
+                </Grid>
+                <Grid item xs={6}>
+                  <Paper>
+                    <TreeviewExample />
+                      {/* <CheckBoxGroup rows={accounts} groupName={'Accounts'}/> */}
+                  </Paper>
+                </Grid>
+              </Grid>
+            </Paper>
+          </Grid>
+        </Grid>
       </div>
     )
   }

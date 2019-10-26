@@ -25,11 +25,11 @@ class Transaction(Base):
     @property
     def serialize(self):
         return {
+            'date':self.date.strftime("%Y-%m-%d"), #.strftime("%m/%d/%Y"),
             'origin':self.origin,
             'description':self.description.lower().capitalize(),
             'amount':self.amount,
             'group':self.group,
-            'date':self.date.strftime("%Y-%m-%d"), #.strftime("%m/%d/%Y"),
             'id':self.id,
         }
 

@@ -1,12 +1,14 @@
+import sys
 from flask import Flask, render_template, request, redirect, url_for, jsonify
 from flask_cors import CORS
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, desc, asc
 from sqlalchemy.orm import sessionmaker, scoped_session
 
 #import from local file
 from database_setup import Base, Transaction, BankAccount, CostGroup
 
 app = Flask(__name__)
+app.config['JSON_SORT_KEYS'] = False
 cors = CORS(app, resources={r"/*": {"origins": "http://localhost:3000"}})
 
 #Connect to Database and create database session
@@ -65,7 +67,7 @@ def groupFunctionId(id):
         return delete_group(id)
 
 def get_transactions():
-   transactions = session.query(Transaction).all()
+   transactions = session.query(Transaction).order_by(desc(Transaction.date)).all()
    return jsonify(transactions= [t.serialize for t in transactions])
 
 def get_transaction(tr_id):
