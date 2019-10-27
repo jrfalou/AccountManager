@@ -30,11 +30,12 @@ for index, row in df.iterrows():
     #     break
     transaction = Transaction(
         id = rowId,
-        origin = 'Amex',
+        account = 'Amex',
         description = row['description'],
         amount = row['amount'],
         date = row['date'],
-        group = "nogroup",
+        group = 'nogroup',
+        origin = 'db',
     )
     rowId += 1
     session.add(transaction)
@@ -46,27 +47,27 @@ account = BankAccount(
     balance = 500,
     currency = 'GBP',
 )
-session.add(account)
+# session.add(account)
 account1 = BankAccount(
     id = 2,
     name = 'Revolut_EUR',
     balance = 250,
     currency = 'EUR',
 )
-session.add(account1)
+# session.add(account1)
 # session.commit()
 
 group1 = CostGroup(
     id = 1,
     name = 'noGroup',
 )
-session.add(group1)
+# session.add(group1)
 group2 = CostGroup(
     id = 2,
     name = 'Home',
 )
-session.add(group2)
-session.commit()
+# session.add(group2)
+# session.commit()
 
 #to read content of table
 #session.query(Book).all() – this will return a list of all the books
@@ -81,4 +82,4 @@ session.commit()
 #delete entry
 # transactionsToDelete = session.query(Transaction).delete()
 # session.delete(transactionsToDelete)
-# session.commit()
+session.commit()

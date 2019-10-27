@@ -1,4 +1,4 @@
-import React from 'react';
+import React, {Component} from 'react';
 import { forwardRef } from 'react';
 
 //#region import from material-table
@@ -44,54 +44,75 @@ const tableIcons = {
     ViewColumn: forwardRef((props, ref) => <ViewColumn {...props} ref={ref} />)
 };
 
-export default function MyMaterialTable(props) {
-    const [state, setState] = React.useState(props); 
-    return (
-        <Paper>
-            <div>
-                <MaterialTable
-                    icons={tableIcons}
-                    pageSize={20}
-                    pageSizeOptions={[5, 10, 20, 50]}
-                    title={props.title}
-                    columns={props.columns}
-                    // data={props.data}
-                    // onRowClick={(event, rowData)=>console.log(event, rowData)}
-                    options={{
-                        selection: true,
-                        // rowStyle: rowData => ({ padding:1 }), //backgroundColor: '#FF0000' }),
-                    }}
-                    editable={{
-                        onRowAdd: newData =>
-                        new Promise(resolve => {
-                            setTimeout(() => {
-                            resolve();
-                            const data = [...state.data];
-                            data.push(newData);
-                            setState({ ...state, data });
-                            }, 600);
-                        }),
-                        onRowUpdate: (newData, oldData) =>
-                        new Promise(resolve => {
-                            setTimeout(() => {
-                            resolve();
-                            const data = [...state.data];
-                            data[data.indexOf(oldData)] = newData;
-                            setState({ ...state, data });
-                            }, 600);
-                        }),
-                        onRowDelete: oldData =>
-                          new Promise(resolve => {
-                            setTimeout(() => {
-                              resolve();
-                              const data = [...state.data];
-                              data.splice(data.indexOf(oldData), 1);
-                              setState({ ...state, data });
-                            }, 600);
-                          }),
-                    }}
-                />
-            </div>
-        </Paper>
-    );
+class MyMaterialTable extends Component {
+    constructor(props){
+      super(props);
+      this.state={
+        data:[],
+      }
+    }
+
+    render(){
+        return (
+            <Paper>
+                <div>
+                    <MaterialTable
+                        icons={tableIcons}
+                        pageSize={20}
+                        pageSizeOptions={[5, 10, 20, 50]}
+                        title={this.props.title}
+                        columns={this.props.columns}
+                        data={this.state.data}
+                        // onRowClick={(event, rowData)=>console.log(event, rowData)}
+                        options={{
+                            selection: true,
+                            // rowStyle: rowData => ({ padding:1 }), //backgroundColor: '#FF0000' }),
+                        }}
+                        editable={{
+                            onRowAdd: newData =>
+                            new Promise((resolve, reject) => {
+                                setTimeout(() => {
+                                    {
+                                        const data = this.state.data;
+                                        data.push(newData);
+                                        this.setState({ data }, () => resolve());
+                                        this.props.onTransactionAdded(data);
+                                    }
+                                    resolve();
+                                }, 300);
+                            }),
+                
+                            onRowUpdate: (newData, oldData) =>
+                            new Promise((resolve, reject) => {
+                                setTimeout(() => {
+                                    {
+                                        const data = this.state.data;
+                                        const index = data.indexOf(oldData);
+                                        data[index] = newData;                
+                                        this.setState({ data }, () => resolve());
+                                        this.props.onTransactionAdded(data);
+                                    }
+                                    resolve();
+                                }, 300);
+                            }),
+                            onRowDelete: oldData =>
+                            new Promise((resolve, reject) => {
+                                setTimeout(() => {
+                                    {
+                                        let data = this.state.data;
+                                        const index = data.indexOf(oldData);
+                                        data.splice(index, 1);
+                                        this.setState({ data }, () => resolve());
+                                        this.props.onTransactionAdded(data);
+                                    }
+                                    resolve();
+                                }, 300);
+                            }),
+                        }}
+                    />
+                </div>
+            </Paper>
+        );
+    }
 }
+export default MyMaterialTable

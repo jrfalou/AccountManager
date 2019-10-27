@@ -4,29 +4,28 @@ import Menu from '@material-ui/core/Menu';
 import MenuItem from '@material-ui/core/MenuItem';
 import MoreVertIcon from '@material-ui/icons/MoreVert';
 
-const options = [
-  'Accounts',
-  'Transactions',
-];
-
 const ITEM_HEIGHT = 48;
 
-export default function MainMenu() {
+export default function MainMenu(props) {
   const [anchorEl, setAnchorEl] = React.useState(null);
+  const [menuContent] = React.useState(props.menuContent);
   const [selectedIndex, setSelectedIndex] = React.useState(0);
   const open = Boolean(anchorEl);
 
   const handleClick = event => {
-    console.log('handleClickStart', String(event.currentTarget));
+    // console.log('handleClickStart', String(event.currentTarget));
     setAnchorEl(event.currentTarget);
-    console.log('handleClickEnd');
+    // console.log('handleClickEnd');
   };
 
-  const handleMenuItemClick = (event, index) => {
-    console.log('handleMenuItemClickStart', 'selectedOption:', options[selectedIndex]);
+  const handleMenuItemClick = (event, index, onClick) => {
+    // console.log('handleMenuItemClickStart', 'selectedOption:', options[selectedIndex]);
     setSelectedIndex(index);
     setAnchorEl(null);
-    console.log('handleMenuItemClickEnd', 'selectedOption:', options[selectedIndex]);
+    if (onClick === 'onInsertToggle'){
+      props.onInsertToggle();
+    }
+    // console.log('handleMenuItemClickEnd', 'selectedOption:', options[selectedIndex]);
   };
 
   const handleClose = () => {
@@ -58,9 +57,12 @@ export default function MainMenu() {
           },
         }}
       >
-        {options.map((option, index) => (
-          <MenuItem key={index} selected={index === selectedIndex} onClick={event => handleMenuItemClick(event, index)}>
-            {option}
+        {menuContent.map((menuItem) => (
+          <MenuItem 
+            key={menuItem.index} 
+            selected={menuItem.index === selectedIndex} 
+            onClick={event => handleMenuItemClick(event, menuItem.index, menuItem.onClick) }>
+              {menuItem.label}
           </MenuItem>
         ))}
       </Menu>

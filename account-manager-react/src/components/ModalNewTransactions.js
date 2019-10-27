@@ -6,21 +6,38 @@ export default function ModalPage(props) {
     const [modal, setModal] = React.useState(props.modal);
     const [columns] = React.useState(props.columns);
     const [title] = React.useState(props.title);
-    const toggle = () => {
-        setModal(!modal);
+    const [newTransactions, setNewTransactions] = React.useState([]);
+
+    React.useEffect(() => {
+        setModal(props.modal);
+    }, [props.modal]);
+
+    const onNewTransactionAdded = (tableRows) => {
+        setNewTransactions(tableRows);
     }
 
     return (
         <MDBContainer>
-            <MDBBtn onClick={toggle} size="sm" outline color="primary" >NEW</MDBBtn>
-            <MDBModal isOpen={modal} toggle={toggle}>
-                <MDBModalHeader toggle={toggle}>{title}</MDBModalHeader>
+            <MDBModal isOpen={modal} toggle={props.onToggle} size='lg'>
+                <MDBModalHeader toggle={props.onToggle}>{title}</MDBModalHeader>
                 <MDBModalBody>
-                    <MyMaterialTable columns={columns} title={title}></MyMaterialTable>
+                    <MyMaterialTable 
+                        columns={columns} 
+                        title={title}
+                        data={newTransactions}
+                        onTransactionAdded={onNewTransactionAdded}>    
+                    </MyMaterialTable>
                 </MDBModalBody>
                 <MDBModalFooter>
-                    <MDBBtn color="secondary" onClick={toggle}>Close</MDBBtn>
-                    <MDBBtn color="primary">Save changes</MDBBtn>
+                    <MDBBtn color="secondary" onClick={props.onToggle}>Close</MDBBtn>
+                    <MDBBtn 
+                        color="primary" 
+                        onClick={() => { 
+                            props.onSave(newTransactions);
+                            props.onToggle(); 
+                        }}>
+                        Insert
+                    </MDBBtn>
                 </MDBModalFooter>
             </MDBModal>
         </MDBContainer>

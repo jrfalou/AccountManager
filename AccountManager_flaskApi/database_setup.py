@@ -16,8 +16,9 @@ class Transaction(Base):
     __tablename__ = 'transaction'
 
     id = Column(Integer, primary_key=True)
-    origin = Column(String(250), nullable=False)
-    description = Column(String(250), nullable=False)
+    origin = Column(String(250), nullable=False) #Manual or db
+    account = Column(String(250), nullable=False) #Amex, Santander...
+    description = Column(String(250), nullable=False) #Chapel, Couteau, etc...
     amount = Column(Float, nullable=False)
     date = Column(Date, nullable=False)
     group = Column(String(250))
@@ -26,11 +27,13 @@ class Transaction(Base):
     def serialize(self):
         return {
             'date':self.date.strftime("%Y-%m-%d"), #.strftime("%m/%d/%Y"),
-            'origin':self.origin,
+            'account':self.account,
             'description':self.description.lower().capitalize(),
             'amount':self.amount,
             'group':self.group,
+            'origin':self.origin,
             'id':self.id,
+            'edited':False,
         }
 
 #create the class CostGroup and extend it from the Base Class.

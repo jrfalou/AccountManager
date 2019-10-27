@@ -3,6 +3,8 @@ from flask import Flask, render_template, request, redirect, url_for, jsonify
 from flask_cors import CORS
 from sqlalchemy import create_engine, desc, asc
 from sqlalchemy.orm import sessionmaker, scoped_session
+import json
+import datetime
 
 #import from local file
 from database_setup import Base, Transaction, BankAccount, CostGroup
@@ -18,9 +20,12 @@ DBSession = sessionmaker(bind=engine)
 session = DBSession()
 
 @app.route('/')
-@app.route('/transactions', methods = ['GET'])
+@app.route('/transactions', methods = ['GET', 'POST'])
 def transactionFunction():
-    return get_transactions()
+    if request.method == 'GET':
+        return get_transactions()
+    elif request.method == 'POST':
+        return insert_transactions(request.json)
 
 @app.route('/transactions/<id>', methods = ['GET', 'PUT', 'DELETE'])
 def transactionFunctionId(id):
@@ -73,6 +78,36 @@ def get_transactions():
 def get_transaction(tr_id):
    transactions = session.query(Transaction).filter_by(id = tr_id).one()
    return jsonify(transactions= transactions.serialize)
+
+def insert_transactions(newItems):
+    newTransactions = []
+    for newItem in newItems:
+        #try and find if already present
+        #in that case, update the values
+        if session.query(Transaction).filter_by(id=newItem['id']).scalar() is not None:
+            foundTrans = session.query(Transaction).filter_by(id=newItem['id']).one()
+            foundTrans.origin = newItem['origin']
+            foundTrans.description = newItem['description']
+            foundTrans.amount = newItem['amount']
+            foundTrans.date = datetime.datetime.strptime(newItem['date'], '%Y-%m-%d').date()
+            foundTrans.group = newItem['group']
+            newTransactions.append(foundTrans)
+            session.add(foundTrans)
+        else:
+            #if not present, add to table
+            transaction = Transaction(
+                id = newItem['id'],
+                account = newItem['account'],
+                origin = newItem['origin'],
+                description = newItem['description'],
+                amount = newItem['amount'],
+                date = datetime.datetime.strptime(newItem['date'], '%Y-%m-%d').date(),
+                group = newItem['group'],
+            ) 
+            newTransactions.append(transaction)
+            session.add(transaction)
+    session.commit()
+    return jsonify(inserted=[t.serialize for t in newTransactions])
 
 def update_transaction(tr_id): #,title,author, genre):
 #    updatedBook = session.query(Book).filter_by(id = id).one()
