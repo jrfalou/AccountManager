@@ -6,14 +6,14 @@ export default function ModalPage(props) {
     const [modal, setModal] = React.useState(props.modal);
     const [columns] = React.useState(props.columns);
     const [title] = React.useState(props.title);
-    const [newTransactions, setNewTransactions] = React.useState([]);
+    const [newRows, setNewRows] = React.useState([]);
 
     React.useEffect(() => {
         setModal(props.modal);
     }, [props.modal]);
 
-    const onNewTransactionAdded = (tableRows) => {
-        setNewTransactions(tableRows);
+    const onNewRowsEdited = (tableRows) => {
+        setNewRows(tableRows);
     }
 
     return (
@@ -24,8 +24,8 @@ export default function ModalPage(props) {
                     <MyMaterialTable 
                         columns={columns} 
                         title={title}
-                        data={newTransactions}
-                        onTransactionAdded={onNewTransactionAdded}>    
+                        data={newRows}
+                        onRowEdited={onNewRowsEdited}>    
                     </MyMaterialTable>
                 </MDBModalBody>
                 <MDBModalFooter>
@@ -33,7 +33,7 @@ export default function ModalPage(props) {
                     <MDBBtn 
                         color="primary" 
                         onClick={() => { 
-                            props.onSave(newTransactions);
+                            props.onSave(newRows);
                             props.onToggle(); 
                         }}>
                         Insert

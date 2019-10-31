@@ -76,7 +76,7 @@ class MyMaterialTable extends Component {
                                         const data = this.state.data;
                                         data.push(newData);
                                         this.setState({ data }, () => resolve());
-                                        this.props.onTransactionAdded(data);
+                                        this.props.onRowEdited(data);
                                     }
                                     resolve();
                                 }, 300);
@@ -90,7 +90,7 @@ class MyMaterialTable extends Component {
                                         const index = data.indexOf(oldData);
                                         data[index] = newData;                
                                         this.setState({ data }, () => resolve());
-                                        this.props.onTransactionAdded(data);
+                                        this.props.onRowEdited(data);
                                     }
                                     resolve();
                                 }, 300);
@@ -103,7 +103,7 @@ class MyMaterialTable extends Component {
                                         const index = data.indexOf(oldData);
                                         data.splice(index, 1);
                                         this.setState({ data }, () => resolve());
-                                        this.props.onTransactionAdded(data);
+                                        this.props.onRowEdited(data);
                                     }
                                     resolve();
                                 }, 300);

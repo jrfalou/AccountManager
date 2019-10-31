@@ -1,15 +1,14 @@
 //external libraries imports
 import React, { Component } from 'react'
-import Grid from '@material-ui/core/Grid'
-import { Paper } from '@material-ui/core'
+
+//import material-ui components
+import { Paper, Grid, AppBar, Tabs, Tab } from '@material-ui/core'
 
 //import my components
 import TransactionsGrid from './components/TransactionsGrid'
+import AccountsGrid from './components/AccountsGrid'
 import GroupsGrid from './components/GroupsGrid'
-
-//below is temp import
-// import CheckBoxGroup from './components/CheckBoxGroup'
-// import MyTreeView from './components/TreeView'
+import TabPanel from './components/TabPanel'
 
 class App extends Component {
   constructor(props){
@@ -18,17 +17,30 @@ class App extends Component {
       dbTransactions:[],
       allTransactions:[],
       dbGroups:[],
-      newGroups:[],
+      allGroups:[],
       dbAccounts:[],
-      newAccounts:[],
+      allAccounts:[],
+      selectedTab:0,
     }
+  }
+
+  getAllList = (eltType) => {
+    var allElements = [];
+    if (eltType ==='transactions'){
+      allElements = this.state.allTransactions;
+    }else if (eltType ==='accounts'){
+      allElements = this.state.allAccounts;
+    }else if (eltType ==='groups'){
+      allElements = this.state.allGroups;
+    }
+    return allElements;
   }
 
   //#region fetch from/to flask distant Api
   doFetchAll(){
-    this.doFetch('transactions', this.state.dbTransactions);
-    this.doFetch('groups', this.state.dbGroups);
-    this.doFetch('accounts', this.state.dbAccounts);
+    this.doFetch('transactions');
+    this.doFetch('groups');
+    this.doFetch('accounts');
   }
 
   doFetch = (fetchType) => {
@@ -44,6 +56,7 @@ class App extends Component {
           allTransactions: fetchType === 'transactions' ? result[fetchType] : this.state.allTransactions,
           dbGroups: fetchType === 'groups' ? result[fetchType] : this.state.dbGroups,
           dbAccounts: fetchType === 'accounts' ? result[fetchType] : this.state.dbAccounts,
+          allAccounts: fetchType === 'accounts' ? result[fetchType] : this.state.allAccounts,
         });
       },
       (error) => {
@@ -57,7 +70,7 @@ class App extends Component {
     .catch((e) => console.log(`Error! ${e.message}`));
   }
 
-  doPost = (fetchType, transactions) => {
+  doPost = (fetchType, elements) => {
     var mainPath = "http://localhost:4996/";
     var fullPath = mainPath.concat(fetchType);
     
@@ -67,7 +80,7 @@ class App extends Component {
         'Accept': 'application/json',
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify(transactions),
+      body: JSON.stringify(elements),
     })
     .then(res => res.json())
     .then(
@@ -81,27 +94,40 @@ class App extends Component {
   }
   //#endregion
 
+  //#region elementsGrid props functions
+  getEditedCount = (eltType) => {
+    var editedElements = this.getAllList(eltType).filter(elt => {
+        return (elt.edited === true);
+    });
+    return editedElements.length;
+  }
+
+  getAllCount = (eltType) => {
+    return this.getAllList(eltType).length;
+  }
+  
+  updateDbElements = (eltType) => {
+    var editedElements = this.getAllList(eltType).filter(elt => {
+      return (elt.edited === true);
+    });
+    this.doPost(eltType, editedElements);
+  }
+
+  onGridCellChanged = (eltType, cellValueChanged) => {
+    var editedElements = this.getAllList(eltType).filter(elt => {
+      return (elt.id === cellValueChanged.data.id);
+    });
+    editedElements.map(elt => {
+      Object.keys(elt).forEach(key => {
+        elt[key] = cellValueChanged.data[key];
+      });
+      elt.edited = true;
+      return elt;
+    });
+  }
+  //#endregion
+
   //#region TransactionsGrid props functions
-  //TransactionsGrid.Chip functions
-  getEditedCount = () => {
-    var editedTransactions = this.state.allTransactions.filter(trans => {
-      return (trans.edited === true);
-    });
-    return editedTransactions.length;
-  }
-
-  getAllCount = () => {
-    return this.state.allTransactions.length;
-  }
-
-  updateDbTransactions = () => {
-    var editedTransactions = this.state.allTransactions.filter(trans => {
-      return (trans.edited === true);
-    });
-    this.doPost('transactions', editedTransactions);
-  }
-
-  //TransactionsGrid.Modal on save new items
   onSaveNewTransactions = (newTransactions) => {
     var maxId = Math.max.apply(Math, this.state.allTransactions.map(trans => { return trans.id; }));
     var nextId = maxId + 1;
@@ -117,20 +143,37 @@ class App extends Component {
     var allTransactionsNew = this.state.allTransactions.concat(newTransactionsComplete);
     this.setState({allTransactions: allTransactionsNew});  
   }
+  //#endregion
 
-  //TransactionsGrid.AgGrid on cell edited
-  onGridCellChanged = (cellValueChanged) => {
-    var editedTransactions = this.state.allTransactions.filter(trans => {
-      return (trans.id === cellValueChanged.data.id);
-    });
-    editedTransactions.map(t => {
-      Object.keys(t).forEach(key => {
-        t[key] = cellValueChanged.data[key];
-      });
-      t.edited = true;
-      return t;
-    });
+  //#region AccountsGrid props functions
+  onSaveNewAccounts = (newAccounts) => {
+    var maxId = Math.max.apply(Math, this.state.allAccounts.map(acc => { return acc.id; }));
+    var nextId = maxId + 1;
+    var newAccountsComplete = newAccounts.map(
+      newAcc => {
+        delete newAcc.tableData;
+        var complement = { id:nextId, edited:true };
+        nextId = nextId + 1;
+        newAcc = Object.assign(newAcc, complement);
+        return newAcc;
+      }
+    );
+    var allAccountsNew = this.state.allAccounts.concat(newAccountsComplete);
+    this.setState({allAccounts: allAccountsNew});  
   }
+  //#endregion
+
+  //#region tabs functions
+  a11yProps = index => {
+    return {
+      id: `simple-tab-${index}`,
+      'aria-controls': `simple-tabpanel-${index}`,
+    };
+  }
+
+  handleTabChange = (event, newValue) => {
+    this.setState({ selectedTab: newValue });
+  };
   //#endregion
 
   //#region component mount events
@@ -149,37 +192,76 @@ class App extends Component {
 
   render() {
     return (
-      <div>    
-        <Grid container spacing={2} alignItems={'flex-start'}>
-          <Grid item xs={6}>
-            <TransactionsGrid 
-              //AgGrid props
-              allTransactions={this.state.allTransactions}
-              onEditedCell={this.onGridCellChanged}
-              //Modal props
-              onSaveNewTransactions={this.onSaveNewTransactions}
-              //Chips props
-              getAllTransactionsCount={this.getAllCount}
-              getEditedTransactionsCount={this.getEditedCount}
-              updateDbTransactions={this.updateDbTransactions}>
-            </TransactionsGrid>
-          </Grid>
-          <Grid item xs={6}>
-            <Paper>
-              <Grid container spacing={2} direction={'column'}>
-                <Grid item xs={6}>
-                  <GroupsGrid groups={ this.state.dbGroups } />
-                </Grid>
-                <Grid item xs={6}>
-                  <Paper>
-                    {/* <MyTreeView /> */}
-                      {/* <CheckBoxGroup rows={accounts} groupName={'Accounts'}/> */}
-                  </Paper>
-                </Grid>
+      <div> 
+        <AppBar position="static">
+          <Tabs value={this.state.selectedTab} onChange={this.handleTabChange} aria-label="simple tabs example">
+            <Tab label="Transactions" {...this.a11yProps(0)} />
+            <Tab label="Analysis" {...this.a11yProps(1)} />
+            <Tab label="Ref Data" {...this.a11yProps(2)} />
+          </Tabs>
+        </AppBar>   
+        <TabPanel value={this.state.selectedTab} index={0}>
+          <Paper>
+            <Grid container spacing={2} alignItems={'flex-start'}>
+              <Grid item xs={6}>
+                <TransactionsGrid 
+                  elementType='transactions'
+                  //AgGrid props
+                  allElements={this.state.allTransactions}
+                  onEditedCell={this.onGridCellChanged}
+                  //Modal props
+                  onSaveNewElements={this.onSaveNewTransactions}
+                  //Chips props
+                  getAllElementsCount={this.getAllCount}
+                  getEditedElementsCount={this.getEditedCount}
+                  updateDbElements={this.updateDbElements}>
+                </TransactionsGrid>
               </Grid>
-            </Paper>
-          </Grid>
-        </Grid>
+              <Grid item xs={6}>
+                <Paper>
+                  <Grid container spacing={2} direction={'column'}>
+                    <Grid item xs={6}>
+                      <GroupsGrid groups={ this.state.dbGroups } />
+                    </Grid>
+                    <Grid item xs={6}>
+                      <Paper>
+                        {/* <MyTreeView /> */}
+                          {/* <CheckBoxGroup rows={accounts} groupName={'Accounts'}/> */}
+                      </Paper>
+                    </Grid>
+                  </Grid>
+                </Paper>
+              </Grid>
+            </Grid>
+          </Paper>
+        </TabPanel>
+        <TabPanel value={this.state.selectedTab} index={1}>
+          PUT ANALYSIS HERE
+        </TabPanel>
+        <TabPanel value={this.state.selectedTab} index={2}>
+          <Paper>
+            <Grid container spacing={2} alignItems={'flex-start'}>
+              <Grid item xs={6}>
+                <AccountsGrid 
+                  elementType='accounts'
+                  //AgGrid props
+                  allElements={this.state.allAccounts}
+                  onEditedCell={this.onGridCellChanged}
+                  //Modal props
+                  onSaveNewElements={this.onSaveNewAccounts}
+                  //Chips props
+                  getAllElementsCount={this.getAllCount}
+                  getEditedElementsCount={this.getEditedCount}
+                  updateDbElements={this.updateDbElements}>
+                </AccountsGrid>
+              </Grid>
+              <Grid item xs={6}>
+                <Paper>
+                </Paper>
+              </Grid>
+            </Grid>
+          </Paper>
+        </TabPanel>
       </div>
     )
   }
