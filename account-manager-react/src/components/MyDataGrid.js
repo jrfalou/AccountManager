@@ -7,7 +7,6 @@ import { Paper, Chip, Avatar } from '@material-ui/core';
 
 //import from my components
 import ModalPage from './NewElementsModal'
-import MainMenu from './MainMenu'
 
 //import from AgGrid
 import { AgGridReact } from 'ag-grid-react';
@@ -17,16 +16,22 @@ import 'ag-grid-community/dist/styles/ag-theme-balham.css';
 //import from mdbreact
 // import { MDBBtn } from 'mdbreact';
 
+//import temp
+import moment from 'moment';
+
 export default function ElementsGrid(props) {
     const [elementType] = React.useState(props.elementType);
-    const [newElementsModal, setNewElementsModal] = React.useState(false);
+    const [newElementsModal, setNewElementsModal] = React.useState(props.newElementsModal);
     const [columnDefs] = React.useState(props.columnDefs);
 
-    const onGridReady  = params => {
+    React.useEffect(() => {
+        setNewElementsModal(props.newElementsModal);
+    }, [props.newElementsModal]);
+
+    const resizeVisibleColumnsToContents = params => {
         new Promise(resolve => {
             setTimeout(() => {
                 resolve();
-                // params.api.sizeColumnsToFit();
                 var visibleCols = []
                 columnDefs.map(col => {
                     if (col.type !== 'hiddenColumn'){
@@ -35,13 +40,39 @@ export default function ElementsGrid(props) {
                     return col.field;
                 })
                 params.columnApi.autoSizeColumns(visibleCols);
-            }, 1000
+            }, 300
         );})
     };
 
-    const onInsertToggle = () => {
-        setNewElementsModal(!newElementsModal);
-    }
+    const onGridReady  = params => {
+        console.log('onGridReady',elementType,moment().format('HH:mm:ss.SSS'));
+        new Promise(resolve => {
+            setTimeout(() => {
+                resolve();
+                console.log('onGridReady',elementType,moment().toLocaleString());
+                params.api.sizeColumnsToFit();
+            }, 100
+        );})
+    };
+
+    const onFirstDataRendered = params => {
+        console.log('onFirstDataRendered',elementType,moment().format('HH:mm:ss.SSS'));
+        resizeVisibleColumnsToContents(params);
+    };
+
+    // const onModelUpdated = params => {
+    //     console.log('onModelUpdated',elementType,moment().format('HH:mm:ss.SSS'));
+    //     // resizeVisibleColumnsToContents(params);
+    // };
+
+    // const onColumnVisible = params => {
+    //     console.log('onColumnVisible',elementType,moment().format('HH:mm:ss.SSS'));
+    //     // resizeVisibleColumnsToContents(params);
+    // };
+
+    // const onInsertToggle = () => {
+    //     setNewElementsModal(!newElementsModal);
+    // }
 
     //#region gridOptions
     const gridOptions = () => {
@@ -71,6 +102,8 @@ export default function ElementsGrid(props) {
 
             // events
             onGridReady: onGridReady,
+            // onModelUpdated: onModelUpdated,
+            onFirstDataRendered: onFirstDataRendered,
         };
     }
     //#endregion
@@ -79,14 +112,7 @@ export default function ElementsGrid(props) {
         <Paper>
             <div>
                 <Paper>
-                    <MainMenu //TODO replace with button or menu depending...
-                        onInsertToggle={onInsertToggle}
-                        menuContent={[
-                        { index: 0, label: 'Accounts' },
-                        { index: 1, label: 'Insert new', onClick: 'onInsertToggle' },
-                        { index: 2, label: 'What else?'}
-                        ]}>
-                    </MainMenu>
+                    {props.getHeaderClicker()}
                     <Chip
                         avatar={<Avatar>T</Avatar>}
                         label={'TOTAL  (' + props.getAllElementsCount(elementType) + ')'}
@@ -106,7 +132,7 @@ export default function ElementsGrid(props) {
                         title="Add Elements" 
                         columns={props.getModalColumns()}
                         onSave={props.onSaveNewElements}
-                        onToggle={onInsertToggle}>
+                        onToggle={props.onInsertToggle}>
                     </ModalPage>
                 </Paper>
             </div>

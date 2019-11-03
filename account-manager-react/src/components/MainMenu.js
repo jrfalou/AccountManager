@@ -24,6 +24,8 @@ export default function MainMenu(props) {
     setAnchorEl(null);
     if (onClick === 'onInsertToggle'){
       props.onInsertToggle();
+    }else if (onClick === 'onRefreshFromFiles'){
+      props.onRefreshFromFiles();
     }
     // console.log('handleMenuItemClickEnd', 'selectedOption:', options[selectedIndex]);
   };

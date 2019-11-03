@@ -85,7 +85,13 @@ class App extends Component {
     .then(res => res.json())
     .then(
       (result) => {
-        return result.value;
+        this.setState({
+          dbTransactions: result['transactions'],
+          allTransactions: result['transactions'],
+          dbGroups: result['groups'],
+          dbAccounts: result['accounts'],
+          allAccounts: result['accounts'],
+        });
       }
     )
     .catch((error) => {
@@ -142,6 +148,10 @@ class App extends Component {
     );
     var allTransactionsNew = this.state.allTransactions.concat(newTransactionsComplete);
     this.setState({allTransactions: allTransactionsNew});  
+  }
+
+  onRefreshFromFiles = () => {
+    this.doPost('accounts/refreshFromFile/all');
   }
   //#endregion
 
@@ -209,6 +219,8 @@ class App extends Component {
                   //AgGrid props
                   allElements={this.state.allTransactions}
                   onEditedCell={this.onGridCellChanged}
+                  //Menu props
+                  onRefreshFromFiles={this.onRefreshFromFiles}
                   //Modal props
                   onSaveNewElements={this.onSaveNewTransactions}
                   //Chips props
