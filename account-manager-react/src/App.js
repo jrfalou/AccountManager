@@ -6,9 +6,12 @@ import { Paper, Grid, AppBar, Tabs, Tab } from '@material-ui/core'
 
 //import my components
 import TransactionsGrid from './components/TransactionsGrid'
+import TransactionsSummary from './components/TransactionsSummary'
 import AccountsGrid from './components/AccountsGrid'
-import GroupsGrid from './components/GroupsGrid'
 import TabPanel from './components/TabPanel'
+
+//import temp
+import moment from 'moment';
 
 class App extends Component {
   constructor(props){
@@ -20,6 +23,10 @@ class App extends Component {
       allGroups:[],
       dbAccounts:[],
       allAccounts:[],
+      allBalances:[],
+      filteredBalances:[],
+      filteredBalancesStartDate:'',
+      filteredBalancesEndDate:'',
       selectedTab:0,
     }
   }
@@ -38,9 +45,12 @@ class App extends Component {
 
   //#region fetch from/to flask distant Api
   doFetchAll(){
-    this.doFetch('transactions');
-    this.doFetch('groups');
-    this.doFetch('accounts');
+    // this.doFetch('transactions');
+    // this.doFetch('groups');
+    // this.doFetch('accounts');
+    this.doFetch('all_db');
+    this.doPost('balances', { 'start_date': this.state.filteredBalancesStartDate
+                            , 'end_date': this.state.filteredBalancesEndDate })
   }
 
   doFetch = (fetchType) => {
@@ -51,13 +61,24 @@ class App extends Component {
     .then(res => res.json())
     .then(
       (result) => {
-        this.setState({
-          dbTransactions: fetchType === 'transactions' ? result[fetchType] : this.state.dbTransactions,
-          allTransactions: fetchType === 'transactions' ? result[fetchType] : this.state.allTransactions,
-          dbGroups: fetchType === 'groups' ? result[fetchType] : this.state.dbGroups,
-          dbAccounts: fetchType === 'accounts' ? result[fetchType] : this.state.dbAccounts,
-          allAccounts: fetchType === 'accounts' ? result[fetchType] : this.state.allAccounts,
-        });
+        if (fetchType === 'transactions'){
+          this.setState({ dbTransactions: result[fetchType], allTransactions: result[fetchType] });
+        }else if(fetchType === 'groups'){
+          this.setState({ dbGroups: result[fetchType], allGroups: result[fetchType] });
+        }else if(fetchType === 'accounts'){
+          this.setState({ dbAccounts: result[fetchType], allAccounts: result[fetchType] });
+        }else if(fetchType === 'all_db'){
+          this.setState({ 
+            dbTransactions: result['transactions'], 
+            allTransactions: result['transactions'], 
+            dbGroups: result['groups'], 
+            allGroups: result['groups'],
+            dbAccounts: result['accounts'], 
+            allAccounts: result['accounts'],
+            // dbBalances: result['balances'], 
+            allBalances: result['balances'],
+          });
+        }
       },
       (error) => {
         console.log('ERROR');
@@ -86,11 +107,13 @@ class App extends Component {
     .then(
       (result) => {
         this.setState({
-          dbTransactions: result['transactions'],
-          allTransactions: result['transactions'],
-          dbGroups: result['groups'],
-          dbAccounts: result['accounts'],
-          allAccounts: result['accounts'],
+          dbTransactions: result['transactions'] ? result['transactions'] : this.state.dbTransactions,
+          allTransactions: result['transactions'] ? result['transactions'] : this.state.allTransactions,
+          dbGroups: result['groups'] ? result['groups'] : this.state.dbGroups,
+          dbAccounts: result['accounts'] ? result['accounts'] : this.state.dbAccounts,
+          allAccounts: result['accounts'] ? result['accounts'] : this.state.allAccounts,
+          allBalances: result['balances'] ? result['balances'] : this.state.allBalances,
+          filteredBalances: result['filteredBalances'] ? result['filteredBalances'] : this.state.filteredBalances,
         });
       }
     )
@@ -152,6 +175,19 @@ class App extends Component {
 
   onRefreshFromFiles = () => {
     this.doPost('accounts/refreshFromFile/all');
+  }
+  //#endregion
+
+  //#region TransactionsSummary props functions
+  onSetFilteredBalancesStartDate = (date) => {
+    this.setState( { filteredBalancesStartDate: moment(date).format('DD/MM/YYYY') });
+  }
+  onSetFilteredBalancesEndDate = (date) => {
+    this.setState( { filteredBalancesEndDate: moment(date).format('DD/MM/YYYY') });
+    setTimeout(function() {
+        this.doPost('balances', { 'start_date': this.state.filteredBalancesStartDate
+      , 'end_date': this.state.filteredBalancesEndDate });
+    }.bind(this), 300);
   }
   //#endregion
 
@@ -230,19 +266,10 @@ class App extends Component {
                 </TransactionsGrid>
               </Grid>
               <Grid item xs={6}>
-                <Paper>
-                  <Grid container spacing={2} direction={'column'}>
-                    <Grid item xs={6}>
-                      <GroupsGrid groups={ this.state.dbGroups } />
-                    </Grid>
-                    <Grid item xs={6}>
-                      <Paper>
-                        {/* <MyTreeView /> */}
-                          {/* <CheckBoxGroup rows={accounts} groupName={'Accounts'}/> */}
-                      </Paper>
-                    </Grid>
-                  </Grid>
-                </Paper>
+                <TransactionsSummary 
+                  balances={this.state.filteredBalances}
+                  setStartDate={this.onSetFilteredBalancesStartDate}
+                  setEndDate={this.onSetFilteredBalancesEndDate}/>
               </Grid>
             </Grid>
           </Paper>

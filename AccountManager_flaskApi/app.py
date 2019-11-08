@@ -92,16 +92,27 @@ def groupFunction():
 #     elif request.method == 'DELETE':
 #         return delete_group(id)
 #endregion
+@app.route('/balances', methods=['GET','POST'])
+def balanceFunction():
+    if request.method == 'GET':
+        return get_account_balances()
+    elif request.method == 'POST':
+        return get_account_balances(request.json)
+
 
 @app.route('/all_db', methods=['GET'])
 def allFunction():
     return get_all_db()
 
 def get_all_db():
-    all_transactions = json.loads(get_transactions().data)
-    all_groups = json.loads(get_groups().data)
     all_accounts = json.loads(get_accounts().data)
-    return dict(itertools.chain(all_transactions.items(), all_groups.items(), all_accounts.items()))
+    all_account_balances = json.loads(get_account_balances().data)
+    all_groups = json.loads(get_groups().data)
+    all_transactions = json.loads(get_transactions().data)
+    return dict(itertools.chain(all_accounts.items()
+                                , all_account_balances.items()
+                                , all_groups.items()
+                                , all_transactions.items()))
 
 def get_transactions():
    transactions = session.query(Transaction).order_by(desc(Transaction.date)).all()
@@ -201,6 +212,48 @@ def insert_accounts(newItems):
         session.add(account)
     session.commit()
     return get_all_db()
+
+def get_account_balances(params_json=''):
+    print(params_json)
+    
+    start_date_str = ''
+    end_date_str = ''
+    if params_json != '':
+        start_date_str = params_json['start_date']
+        end_date_str = params_json['end_date']
+    if start_date_str != ''  and end_date_str != '':
+        start_date = datetime.datetime.strptime(start_date_str, "%d/%m/%Y").date()
+        end_date = datetime.datetime.strptime(end_date_str, "%d/%m/%Y").date()
+    else:
+        start_date = datetime.date(2000, 1, 1)
+        end_date = datetime.date(3000, 1, 1)
+
+    print(str(start_date), str(end_date))
+
+    balances = {}
+    all_spendings = session.query(Transaction).with_entities(
+                                                            Transaction.account
+                                                            , Transaction.amount
+                                                            , Transaction.date).all()
+    for spending in all_spendings:
+        if spending[2] < start_date or spending[2] > end_date:
+            continue
+
+        account = spending[0]
+        amount = spending[1]
+        if account in balances:
+            balances[account] = (balances[account][0] - (amount if amount < 0 else 0) 
+                                , balances[account][1] - (amount if amount > 0 else 0)
+                                , balances[account][2] - amount)
+        else:
+            balances[account] = (-amount if amount < 0 else 0, -amount if amount > 0 else 0, -amount)
+
+    # print('balances',balances)
+    all_balances = [{'account':a, 'credit':b[0], 'debit':b[1], 'balance':b[2]} for (a,b) in balances.items()] 
+    if params_json == '':
+        return jsonify(balances= all_balances)
+    else:
+        return jsonify(filteredBalances= all_balances)
 
 def get_transactions_from_file(account_name, account_uniq_references, current_file):
     print('get_transactions_from_file', account_name, current_file)
