@@ -24,9 +24,10 @@ class App extends Component {
       dbAccounts:[],
       allAccounts:[],
       allBalances:[],
+      currentBalances:[],
       filteredBalances:[],
-      filteredBalancesStartDate:'',
-      filteredBalancesEndDate:'',
+      filteredBalancesStartDate:'2001-01-01',
+      filteredBalancesEndDate:'3000-01-01',
       selectedTab:0,
     }
   }
@@ -45,12 +46,18 @@ class App extends Component {
 
   //#region fetch from/to flask distant Api
   doFetchAll(){
-    // this.doFetch('transactions');
-    // this.doFetch('groups');
-    // this.doFetch('accounts');
     this.doFetch('all_db');
-    this.doPost('balances', { 'start_date': this.state.filteredBalancesStartDate
-                            , 'end_date': this.state.filteredBalancesEndDate })
+    this.getFilteredBalances();
+  }
+
+  getFilteredBalances = () => {
+    this.doPost('balances/filtered', { 
+      'accounts': [
+          { 'name': 'all'
+          ,'start_date': this.state.filteredBalancesStartDate
+          , 'end_date': this.state.filteredBalancesEndDate
+          }]
+    });
   }
 
   doFetch = (fetchType) => {
@@ -67,6 +74,10 @@ class App extends Component {
           this.setState({ dbGroups: result[fetchType], allGroups: result[fetchType] });
         }else if(fetchType === 'accounts'){
           this.setState({ dbAccounts: result[fetchType], allAccounts: result[fetchType] });
+        }else if(fetchType === 'balances/all'){
+          this.setState({ allBalances: result['balances'] });
+        }else if(fetchType === 'balances/current'){
+          this.setState({ currentBalances: result['currentBalances'] });
         }else if(fetchType === 'all_db'){
           this.setState({ 
             dbTransactions: result['transactions'], 
@@ -75,7 +86,7 @@ class App extends Component {
             allGroups: result['groups'],
             dbAccounts: result['accounts'], 
             allAccounts: result['accounts'],
-            // dbBalances: result['balances'], 
+            currentBalances: result['currentBalances'], 
             allBalances: result['balances'],
           });
         }
@@ -113,6 +124,7 @@ class App extends Component {
           dbAccounts: result['accounts'] ? result['accounts'] : this.state.dbAccounts,
           allAccounts: result['accounts'] ? result['accounts'] : this.state.allAccounts,
           allBalances: result['balances'] ? result['balances'] : this.state.allBalances,
+          currentBalances: result['currentBalances'] ? result['currentBalances'] : this.state.currentBalances,
           filteredBalances: result['filteredBalances'] ? result['filteredBalances'] : this.state.filteredBalances,
         });
       }
@@ -175,18 +187,24 @@ class App extends Component {
 
   onRefreshFromFiles = () => {
     this.doPost('accounts/refreshFromFile/all');
+    this.getFilteredBalances();
   }
   //#endregion
 
   //#region TransactionsSummary props functions
   onSetFilteredBalancesStartDate = (date) => {
-    this.setState( { filteredBalancesStartDate: moment(date).format('DD/MM/YYYY') });
+    this.setState( { filteredBalancesStartDate: moment(date).format('YYYY-MM-DD') });
   }
   onSetFilteredBalancesEndDate = (date) => {
-    this.setState( { filteredBalancesEndDate: moment(date).format('DD/MM/YYYY') });
+    this.setState( { filteredBalancesEndDate: moment(date).format('YYYY-MM-DD') });
     setTimeout(function() {
-        this.doPost('balances', { 'start_date': this.state.filteredBalancesStartDate
-      , 'end_date': this.state.filteredBalancesEndDate });
+        this.doPost('balances/filtered', { 
+            'accounts': [
+              { 'name': 'all'
+              ,'start_date': this.state.filteredBalancesStartDate
+              , 'end_date': this.state.filteredBalancesEndDate
+              }]
+        });
     }.bind(this), 300);
   }
   //#endregion
@@ -267,7 +285,8 @@ class App extends Component {
               </Grid>
               <Grid item xs={6}>
                 <TransactionsSummary 
-                  balances={this.state.filteredBalances}
+                  currentBalances={this.state.currentBalances}
+                  filteredBalances={this.state.filteredBalances}
                   setStartDate={this.onSetFilteredBalancesStartDate}
                   setEndDate={this.onSetFilteredBalancesEndDate}/>
               </Grid>
@@ -279,8 +298,8 @@ class App extends Component {
         </TabPanel>
         <TabPanel value={this.state.selectedTab} index={2}>
           <Paper>
-            <Grid container spacing={2} alignItems={'flex-start'}>
-              <Grid item xs={6}>
+            {/* <Grid container spacing={2} alignItems={'flex-start'}>
+              <Grid item xs={6}> */}
                 <AccountsGrid 
                   elementType='accounts'
                   //AgGrid props
@@ -293,12 +312,12 @@ class App extends Component {
                   getEditedElementsCount={this.getEditedCount}
                   updateDbElements={this.updateDbElements}>
                 </AccountsGrid>
-              </Grid>
+              {/* </Grid>
               <Grid item xs={6}>
                 <Paper>
                 </Paper>
               </Grid>
-            </Grid>
+            </Grid> */}
           </Paper>
         </TabPanel>
       </div>

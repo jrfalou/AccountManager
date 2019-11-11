@@ -12,7 +12,10 @@ export default function AccountsGrid(props) {
     const columnDefs = [
     { headerName: 'Account', field: 'name', type: 'stringColumn', checkboxSelection: true, minWidth: 150 },
     { headerName: 'Currency', field: 'currency', type: 'stringColumn', minWidth: 50 },
-    { headerName: 'Balance', field: 'balance', type: 'floatColumn', minWidth: 100 },
+    { headerName: 'Start Dt', field: 'start_dt', type: 'stringColumn', minWidth: 50 },
+    { headerName: 'Start Balance', field: 'start_balance', type: 'floatColumn', minWidth: 100 },
+    { headerName: 'Curr. Dt', field: 'current_dt', type: 'stringColumn', minWidth: 50 },
+    { headerName: 'Curr. Balance', field: 'current_balance', type: 'floatColumn', minWidth: 100 },
     { headerName: 'DataOrigin', field: 'dataOrigin', type: 'stringColumn', minWidth: 50 },
     { headerName: 'DataPath', field: 'dataPath', type: 'stringColumn', maxWidth: 200, minWidth: 100 },
     { headerName: 'Id', field:'id', type: 'hiddenColumn' },
@@ -48,6 +51,10 @@ export default function AccountsGrid(props) {
       getModalColumns={() => [
         { title: 'Account', field: 'name'},
         { title: 'Currency', field: 'currency' },
+        { title: 'Start Dt', field: 'start_dt' },
+        { title: 'Start Balance', field: 'start_balance' },
+        { title: 'Curr. Dt', field: 'current_dt' },
+        { title: 'Curr. Balance', field: 'current_balance' },
         { title: 'DataOrigin', field: 'dataOrigin' },
         { title: 'DataPath', field: 'dataPath' },
       ]}

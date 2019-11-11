@@ -23,6 +23,7 @@ export default function ElementsGrid(props) {
     const [elementType] = React.useState(props.elementType);
     const [newElementsModal, setNewElementsModal] = React.useState(props.newElementsModal);
     const [columnDefs] = React.useState(props.columnDefs);
+    const [isEditedRows, setIsEditedRows] = React.useState(false);
 
     React.useEffect(() => {
         setNewElementsModal(props.newElementsModal);
@@ -74,10 +75,21 @@ export default function ElementsGrid(props) {
     //     setNewElementsModal(!newElementsModal);
     // }
 
+    const getEditedCount = () => {
+        var editedCount = props.getEditedElementsCount(elementType);
+        if (editedCount > 0 && !isEditedRows){
+            setIsEditedRows(true);
+        }else if (editedCount === 0 && isEditedRows){
+            setIsEditedRows(false);
+        } 
+        return editedCount;
+    }
+
     //#region gridOptions
     const gridOptions = () => {
         return {
             rowSelection: 'multiple',
+            paginationAutoPageSize:true,
             pagination: true,
             columnDefs: columnDefs,
 
@@ -122,10 +134,10 @@ export default function ElementsGrid(props) {
                     />
                     <Chip
                         avatar={<Avatar>E</Avatar>}
-                        label={'EDITED (' + props.getEditedElementsCount(elementType) + ')'}
+                        label={'EDITED (' + getEditedCount() + ')'}
                         clickable
                         onClick= { () => { props.updateDbElements(elementType); } } //{handleEditedClick}
-                        color="secondary" //color will be based on either there are or not edited items
+                        color= {isEditedRows ? "secondary" : "primary"}
                     />
                     <ModalPage 
                         modal={newElementsModal} 
@@ -139,7 +151,7 @@ export default function ElementsGrid(props) {
             <div 
                 className="ag-theme-balham"
                 style={{ 
-                height: '700px', 
+                height: '600px', 
                 /*width: '600px'*/ }} 
             >
                 <AgGridReact

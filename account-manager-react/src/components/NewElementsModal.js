@@ -18,7 +18,7 @@ export default function ModalPage(props) {
 
     return (
         <MDBContainer>
-            <MDBModal isOpen={modal} toggle={props.onToggle} size='lg'>
+            <MDBModal isOpen={modal} toggle={props.onToggle} size='fluid'>
                 <MDBModalHeader toggle={props.onToggle}>{title}</MDBModalHeader>
                 <MDBModalBody>
                     <MyMaterialTable 

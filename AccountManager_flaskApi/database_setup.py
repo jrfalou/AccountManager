@@ -52,7 +52,10 @@ class BankAccount(Base):
 
     id = Column(Integer, primary_key=True)
     name = Column(String(250), nullable=False)
-    balance = Column(Float, nullable=False)
+    start_date = Column(Date, nullable=False)
+    start_balance = Column(Float, nullable=False)
+    current_date = Column(Date, nullable=False)
+    current_balance = Column(Float, nullable=False)
     currency = Column(String(250), nullable=False)
     dataOrigin = Column(String(250), nullable=False) #make it an enum?
     dataPath = Column(String(250), nullable=True)
@@ -61,7 +64,10 @@ class BankAccount(Base):
     def serialize(self):
         return {
             'name':self.name,
-            'balance':self.balance,
+            'start_dt':self.start_date.strftime("%Y-%m-%d"),
+            'start_balance':self.start_balance,
+            'current_dt':self.current_date.strftime("%Y-%m-%d"),
+            'current_balance':self.current_balance,
             'currency':self.currency,
             'dataOrigin':self.dataOrigin,
             'dataPath':self.dataPath,

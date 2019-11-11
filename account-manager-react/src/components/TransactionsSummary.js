@@ -9,7 +9,22 @@ import "react-datepicker/dist/react-datepicker.css";
 export default function TransactionsSummary(props) {
     const [startDate, setStartDate] = React.useState(new Date("2018/01/01"));
     const [endDate, setEndDate] = React.useState(new Date("2019/11/06"));
-    
+    const [fullBalances, setFullBalances] = React.useState(props.filteredBalances);
+
+    React.useEffect(() => {
+        // setBalances(props.filteredBalances);
+        
+        var fullBalances_new = props.filteredBalances.map(
+            (balance, index) => {
+                var currentBalance = props.currentBalances[index] ? props.currentBalances[index]['balance'] : 0;
+                var complement = { current: currentBalance };
+                balance = Object.assign(balance, complement);
+                return balance;
+            }
+        );
+        setFullBalances(fullBalances_new);
+    }, [props.filteredBalances, props.currentBalances]);
+
     const onSetStartDate = (date) => {
         setStartDate(date);
         props.setStartDate(date);
@@ -59,16 +74,25 @@ export default function TransactionsSummary(props) {
                     <TableHead>
                         <TableRow>
                         <TableCell>Account</TableCell>
+                        <TableCell align="right">Current</TableCell>
                         <TableCell align="right">Credit</TableCell>
                         <TableCell align="right">Debit</TableCell>
                         <TableCell align="right">Balance</TableCell>
                         </TableRow>
                     </TableHead>
                     <TableBody>
-                        {props.balances.map(row => (
+                        {fullBalances.map(row => (
                         <TableRow key={row.account}>
                             <TableCell component="th" scope="row">
                             {row.account}
+                            </TableCell>
+                            <TableCell align="right">
+                            <NumberFormat 
+                                value={row.current} 
+                                displayType={'text'} 
+                                thousandSeparator={true} 
+                                decimalScale={2}
+                                prefix={'£'} />
                             </TableCell>
                             <TableCell align="right">
                             <NumberFormat 
