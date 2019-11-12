@@ -61,6 +61,19 @@ def refresh_all_accounts_from_files():
             refresh_account_from_file(account)
     return get_all_db()
 
+
+@app.route('/accounts/balances/all', methods=['GET'])
+def allBalanceFunction():
+    return get_account_balances(get_type='all')
+    
+@app.route('/accounts/balances/filtered', methods=['POST'])
+def filteredBalanceFunction():
+    return get_account_balances(params_json=request.json, get_type='filtered')
+
+@app.route('/accounts/balances/current', methods=['GET'])
+def currentBalanceFunction():
+    return get_account_current_balances(get_type='current')
+        
 #region accounts routes to_delete
 # @app.route('/accounts/<id>', methods = ['GET', 'PUT', 'DELETE'])
 # def accountFunctionId(id):
@@ -77,8 +90,19 @@ def refresh_all_accounts_from_files():
 
 @app.route('/groups', methods = ['GET'])
 def groupFunction():
-    return get_groups()
+    if request.method == 'GET':
+        return get_groups()
+    # elif request.method == 'POST':
+    #     return insert_accounts(request.json)
 
+@app.route('/groups/balances/all', methods=['GET'])
+def allGroupBalanceFunction():
+    return get_group_balances(get_type='all')
+    
+@app.route('/groups/balances/filtered', methods=['POST'])
+def filteredGroupBalanceFunction():
+    return get_group_balances(params_json=request.json, get_type='filtered')
+        
 #region groups routes to_delete
 # @app.route('/groups/<id>', methods = ['GET', 'PUT', 'DELETE'])
 # def groupFunctionId(id):
@@ -92,18 +116,7 @@ def groupFunction():
 #     elif request.method == 'DELETE':
 #         return delete_group(id)
 #endregion
-@app.route('/balances/all', methods=['GET'])
-def allBalanceFunction():
-    return get_account_balances(get_type='all')
-    
-@app.route('/balances/filtered', methods=['POST'])
-def filteredBalanceFunction():
-    return get_account_balances(params_json=request.json, get_type='filtered')
 
-@app.route('/balances/current', methods=['GET'])
-def currentBalanceFunction():
-    return get_account_current_balances(get_type='current')
-        
 @app.route('/all_db', methods=['GET'])
 def allFunction():
     return get_all_db()
@@ -241,8 +254,12 @@ def get_account_current_balances():
                     { 
                         'name': account
                         , 'start_balance': accounts_dates[account][0]
-                        , 'start_date': accounts_dates[account][1]
-                        , 'end_date': accounts_dates[account][2]
+                        , 'filter_dates': { 
+                            'startDate1': accounts_dates[account][1]
+                            , 'endDate1': accounts_dates[account][2]
+                            , 'startDate2': accounts_dates[account][1]
+                            , 'endDate2': accounts_dates[account][1]
+                        }
                     } for account in accounts_dates
                 ]
     params_json = {'accounts': accounts }
@@ -250,22 +267,30 @@ def get_account_current_balances():
     
 def get_account_filter_dates(params_json=''):
     if params_json == '':
-        return { 'all': (0, datetime.date(2000, 1, 1), datetime.date(3000, 1, 1)) }
+        return { 'all': (0
+                        , datetime.date(2000, 1, 1)
+                        , datetime.date(3000, 1, 1)
+                        , datetime.date(2000, 1, 1)
+                        , datetime.date(3000, 1, 1)
+                        ) 
+                }
     else:
         dico = {}
         for account in params_json['accounts']:
             print(account)
             start_balance = account['start_balance'] if 'start_balance' in account else 0
             dico[account['name']] = (start_balance
-                                    , datetime.datetime.strptime(account['start_date'], "%Y-%m-%d").date()
-                                    , datetime.datetime.strptime(account['end_date'], "%Y-%m-%d").date())
+                                    , datetime.datetime.strptime(account['filter_dates']['startDate1'], "%Y-%m-%d").date()
+                                    , datetime.datetime.strptime(account['filter_dates']['endDate1'], "%Y-%m-%d").date()
+                                    , datetime.datetime.strptime(account['filter_dates']['startDate2'], "%Y-%m-%d").date()
+                                    , datetime.datetime.strptime(account['filter_dates']['endDate2'], "%Y-%m-%d").date())
         return dico
 
 def get_account_balances(params_json='', get_type=''):
-    print('params_json',params_json)
+    if params_json != '':
+        print('params_json',params_json)
     
     dates_dico = get_account_filter_dates(params_json)
-    print(dates_dico)
     all_mode = 'all' in dates_dico
 
     balances = {}
@@ -273,45 +298,71 @@ def get_account_balances(params_json='', get_type=''):
                                                             Transaction.account
                                                             , Transaction.amount
                                                             , Transaction.date).all()
-    acc_total = (0, 0, 0)
+    acc_total = (0, 0, 0, 0, 0, 0)
     for spending in all_spendings:
         account = spending[0]
 
         if all_mode:
-            start_date = dates_dico['all'][1]
-            end_date = dates_dico['all'][2]
+            start_date1 = dates_dico['all'][1]
+            end_date1 = dates_dico['all'][2]
+            start_date2 = dates_dico['all'][3]
+            end_date2 = dates_dico['all'][4]
             start_balance = 0
         elif account not in dates_dico:
             continue
         else:
-            start_date = dates_dico[account][1]
-            end_date = dates_dico[account][2]
+            start_date1 = dates_dico[account][1]
+            end_date1 = dates_dico[account][2]
+            start_date2 = dates_dico[account][3]
+            end_date2 = dates_dico[account][4]
             start_balance = dates_dico[account][0]
 
         if account not in balances:
-            balances[account] = (0, 0 , start_balance)
-            acc_total = (acc_total[0], acc_total[1], acc_total[2] + start_balance)
+            balances[account] = (0, 0 , start_balance, 0, 0, 0)
+            acc_total = (acc_total[0], acc_total[1], acc_total[2] + start_balance
+                        , acc_total[3], acc_total[4], acc_total[5])
 
-        if spending[2] < start_date or spending[2] > end_date:
-            continue
-
-        amount = spending[1]
-        balances[account] = (balances[account][0] - (amount if amount < 0 else 0) 
-                            , balances[account][1] - (amount if amount > 0 else 0)
-                            , balances[account][2] - amount)
-        acc_total = (acc_total[0] - (amount if amount < 0 else 0)
-                    , acc_total[1] - (amount if amount > 0 else 0)
-                    , acc_total[2] - amount)
+        if spending[2] >= start_date1 and spending[2] <= end_date1:
+            amount = spending[1]
+            balances[account] = (balances[account][0] - (amount if amount < 0 else 0) 
+                                , balances[account][1] - (amount if amount > 0 else 0)
+                                , balances[account][2] - amount
+                                , balances[account][3]
+                                , balances[account][4]
+                                , balances[account][5])
+            acc_total = (acc_total[0] - (amount if amount < 0 else 0)
+                        , acc_total[1] - (amount if amount > 0 else 0)
+                        , acc_total[2] - amount
+                        , acc_total[3]
+                        , acc_total[4]
+                        , acc_total[5])
+        if spending[2] >= start_date2 and spending[2] <= end_date2:
+            amount = spending[1]
+            balances[account] = (balances[account][0] 
+                                , balances[account][1]
+                                , balances[account][2]
+                                , balances[account][3] - (amount if amount < 0 else 0)
+                                , balances[account][4] - (amount if amount > 0 else 0)
+                                , balances[account][5] - amount)
+            acc_total = (acc_total[0]
+                        , acc_total[1]
+                        , acc_total[2]
+                        , acc_total[3] - (amount if amount < 0 else 0)
+                        , acc_total[4] - (amount if amount > 0 else 0)
+                        , acc_total[5] - amount)
 
     # print('balances',balances)
     balances['Total'] = acc_total
-    all_balances = [{'account':a, 'credit':b[0], 'debit':b[1], 'balance':b[2]} for (a,b) in balances.items()] 
+    all_balances = [{'account':a, 'credit1':b[0], 'debit1':b[1], 'balance1':b[2]
+                                , 'credit2':b[3], 'debit2':b[4], 'balance2':b[5]
+                    } for (a,b) in balances.items()] 
+    # print('all_balances',all_balances)
     if get_type == 'all':
-        return jsonify(balances= all_balances)
+        return jsonify(accountsBalances= all_balances)
     elif get_type == 'filtered':
-        return jsonify(filteredBalances= all_balances)
+        return jsonify(filteredAccountsBalances= all_balances)
     elif get_type == 'current':
-        return jsonify(currentBalances = all_balances)
+        return jsonify(currentAccountsBalances = all_balances)
 
 def validate_date_format(date_text, date_format):
     try:
@@ -474,6 +525,65 @@ def insert_groups(newItems, doCommit):
 
     if doCommit:
         session.commit()
+
+def get_group_filter_dates(params_json=''):
+    if params_json == '':
+        return { 'all': (datetime.date(2000, 1, 1), datetime.date(3000, 1, 1)) }
+    else:
+        dico = {}
+        for group in params_json['groups']:
+            print('get_group_filter_dates', group)
+            dico[group['name']] = (datetime.datetime.strptime(group['filter_dates']['startDate1'], "%Y-%m-%d").date()
+                                    , datetime.datetime.strptime(group['filter_dates']['endDate1'], "%Y-%m-%d").date())
+        return dico
+
+def get_group_balances(params_json='', get_type=''):
+    if params_json != '':
+        print('params_json',params_json)
+    
+    dates_dico = get_group_filter_dates(params_json)
+    all_mode = 'all' in dates_dico
+
+    balances = {}
+    all_spendings = session.query(Transaction).with_entities(
+                                                            Transaction.group
+                                                            , Transaction.amount
+                                                            , Transaction.date).all()
+    grp_total = (0, 0, 0)
+    for spending in all_spendings:
+        group = spending[0]
+
+        if all_mode:
+            start_date = dates_dico['all'][0]
+            end_date = dates_dico['all'][1]
+        elif group not in dates_dico:
+            continue
+        else:
+            start_date = dates_dico[group][0]
+            end_date = dates_dico[group][1]
+
+        if group not in balances:
+            balances[group] = (0, 0, 0)
+            grp_total = (grp_total[0], grp_total[1], grp_total[2])
+
+        if spending[2] < start_date or spending[2] > end_date:
+            continue
+
+        amount = spending[1]
+        balances[group] = (balances[group][0] - (amount if amount < 0 else 0) 
+                            , balances[group][1] - (amount if amount > 0 else 0)
+                            , balances[group][2] - amount)
+        grp_total = (grp_total[0] - (amount if amount < 0 else 0)
+                    , grp_total[1] - (amount if amount > 0 else 0)
+                    , grp_total[2] - amount)
+
+    # print('balances',balances)
+    balances['Total'] = grp_total
+    all_balances = [{'group':a, 'credit':b[0], 'debit':b[1], 'balance':b[2]} for (a,b) in balances.items()] 
+    if get_type == 'all':
+        return jsonify(groupsBalances= all_balances)
+    elif get_type == 'filtered':
+        return jsonify(filteredGroupsBalances= all_balances)
 
 #region groups api to_delete
 # def get_group(gr_id):

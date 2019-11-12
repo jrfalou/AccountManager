@@ -21,13 +21,18 @@ class App extends Component {
       allTransactions:[],
       dbGroups:[],
       allGroups:[],
+      filteredGroups:[],
       dbAccounts:[],
       allAccounts:[],
       allBalances:[],
       currentBalances:[],
       filteredBalances:[],
-      filteredBalancesStartDate:'2001-01-01',
-      filteredBalancesEndDate:'3000-01-01',
+      filterDates: { 
+        startDate1:'2001-01-01',
+        endDate1:'3000-01-01',
+        startDate2:'2001-01-01',
+        endDate2:'3000-01-01'
+      },
       selectedTab:0,
     }
   }
@@ -51,11 +56,16 @@ class App extends Component {
   }
 
   getFilteredBalances = () => {
-    this.doPost('balances/filtered', { 
+    this.doPost('accounts/balances/filtered', { 
       'accounts': [
           { 'name': 'all'
-          ,'start_date': this.state.filteredBalancesStartDate
-          , 'end_date': this.state.filteredBalancesEndDate
+          , 'filter_dates': this.state.filterDates
+          }]
+    });
+    this.doPost('groups/balances/filtered', { 
+      'groups': [
+          { 'name': 'all'
+          , 'filter_dates': this.state.filterDates
           }]
     });
   }
@@ -74,10 +84,10 @@ class App extends Component {
           this.setState({ dbGroups: result[fetchType], allGroups: result[fetchType] });
         }else if(fetchType === 'accounts'){
           this.setState({ dbAccounts: result[fetchType], allAccounts: result[fetchType] });
-        }else if(fetchType === 'balances/all'){
-          this.setState({ allBalances: result['balances'] });
-        }else if(fetchType === 'balances/current'){
-          this.setState({ currentBalances: result['currentBalances'] });
+        }else if(fetchType === 'accounts/balances/all'){
+          this.setState({ allBalances: result['accountsBalances'] });
+        }else if(fetchType === 'accounts/balances/current'){
+          this.setState({ currentBalances: result['currentAccountsBalances'] });
         }else if(fetchType === 'all_db'){
           this.setState({ 
             dbTransactions: result['transactions'], 
@@ -86,8 +96,8 @@ class App extends Component {
             allGroups: result['groups'],
             dbAccounts: result['accounts'], 
             allAccounts: result['accounts'],
-            currentBalances: result['currentBalances'], 
-            allBalances: result['balances'],
+            currentBalances: result['currentAccountsBalances'], 
+            allBalances: result['accountsBalances'],
           });
         }
       },
@@ -123,9 +133,10 @@ class App extends Component {
           dbGroups: result['groups'] ? result['groups'] : this.state.dbGroups,
           dbAccounts: result['accounts'] ? result['accounts'] : this.state.dbAccounts,
           allAccounts: result['accounts'] ? result['accounts'] : this.state.allAccounts,
-          allBalances: result['balances'] ? result['balances'] : this.state.allBalances,
-          currentBalances: result['currentBalances'] ? result['currentBalances'] : this.state.currentBalances,
-          filteredBalances: result['filteredBalances'] ? result['filteredBalances'] : this.state.filteredBalances,
+          allBalances: result['accountsBalances'] ? result['accountsBalances'] : this.state.allBalances,
+          currentBalances: result['currentAccountsBalances'] ? result['currentAccountsBalances'] : this.state.currentBalances,
+          filteredBalances: result['filteredAccountsBalances'] ? result['filteredAccountsBalances'] : this.state.filteredBalances,
+          filteredGroups: result['filteredGroupsBalances'] ? result['filteredGroupsBalances'] : this.state.filteredGroups,
         });
       }
     )
@@ -192,19 +203,28 @@ class App extends Component {
   //#endregion
 
   //#region TransactionsSummary props functions
-  onSetFilteredBalancesStartDate = (date) => {
-    this.setState( { filteredBalancesStartDate: moment(date).format('YYYY-MM-DD') });
-  }
-  onSetFilteredBalancesEndDate = (date) => {
-    this.setState( { filteredBalancesEndDate: moment(date).format('YYYY-MM-DD') });
+  onSetFilteredDates = (startDt1, endDt1, startDt2, endDt2) => {
+    this.setState( { 
+      filterDates: {
+        startDate1: moment(startDt1).format('YYYY-MM-DD'),
+        endDate1: moment(endDt1).format('YYYY-MM-DD'),
+        startDate2: moment(startDt2).format('YYYY-MM-DD'),
+        endDate2: moment(endDt2).format('YYYY-MM-DD'),
+      }
+    });
     setTimeout(function() {
-        this.doPost('balances/filtered', { 
-            'accounts': [
-              { 'name': 'all'
-              ,'start_date': this.state.filteredBalancesStartDate
-              , 'end_date': this.state.filteredBalancesEndDate
-              }]
-        });
+      this.doPost('accounts/balances/filtered', { 
+          'accounts': [
+            { 'name': 'all'
+            ,'filter_dates': this.state.filterDates
+            }]
+      });
+      this.doPost('groups/balances/filtered', { 
+          'groups': [
+            { 'name': 'all'
+            ,'filter_dates': this.state.filterDates
+            }]
+      });
     }.bind(this), 300);
   }
   //#endregion
@@ -287,8 +307,8 @@ class App extends Component {
                 <TransactionsSummary 
                   currentBalances={this.state.currentBalances}
                   filteredBalances={this.state.filteredBalances}
-                  setStartDate={this.onSetFilteredBalancesStartDate}
-                  setEndDate={this.onSetFilteredBalancesEndDate}/>
+                  filteredGroups={this.state.filteredGroups}
+                  setDates={this.onSetFilteredDates}/>
               </Grid>
             </Grid>
           </Paper>
