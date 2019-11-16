@@ -4,35 +4,23 @@ import Grid from '@material-ui/core/Grid';
 // import Typography from '@material-ui/core/Typography';
 import { makeStyles } from '@material-ui/core/styles';
 
+import moment from 'moment';
+
 //other imports
 import NumberFormat from 'react-number-format';
 import DatePicker from 'react-datepicker'
 import "react-datepicker/dist/react-datepicker.css";
 
 export default function TransactionsSummary(props) {
-    const [startDate1, setStartDate1] = React.useState(new Date("2018/01/01"));
-    const [endDate1, setEndDate1] = React.useState(new Date("2019/11/06"));
-    const [startDate2, setStartDate2] = React.useState(new Date("2018/01/01"));
-    const [endDate2, setEndDate2] = React.useState(new Date("2019/11/06"));
-    // const [fullBalances, setFullBalances] = React.useState(props.filteredBalances);
+    const [startDate1, setStartDate1] = React.useState(new Date(moment(props.filterDates[0]['start_date']).format('YYYY/MM/DD')));
+    const [endDate1, setEndDate1] = React.useState(new Date(moment(props.filterDates[0]['end_date']).format('YYYY/MM/DD')));
+    const [startDate2, setStartDate2] = React.useState(new Date(moment(props.filterDates[1]['start_date']).format('YYYY/MM/DD')));
+    const [endDate2, setEndDate2] = React.useState(new Date(moment(props.filterDates[1]['end_date']).format('YYYY/MM/DD')));
 
-    // React.useEffect(() => {
-    //     // setBalances(props.filteredBalances);
-        
-    //     var fullBalances_new = props.filteredBalances.map(
-    //         (balance, index) => {
-    //             var currentBalance = props.currentBalances[index] ? props.currentBalances[index]['balance'] : 0;
-    //             var complement = { current: currentBalance };
-    //             balance = Object.assign(balance, complement);
-    //             return balance;
-    //         }
-    //     );
-    //     setFullBalances(fullBalances_new);
-    // }, [props.filteredBalances, props.currentBalances]);
-
-    const onSetDates = (date) => {
-        props.setDates(startDate1, endDate1, startDate2, endDate2);
+    const onSetDates = (stDt1, edDt1, stDt2, edDt2) => {
+        props.setDates(stDt1, edDt1, stDt2, edDt2);
     }
+
     const DateCustomInput = ({ value, onClick }) => (
         <button onClick={onClick}>
             {value}
@@ -89,7 +77,7 @@ export default function TransactionsSummary(props) {
                     selected={startDate1}
                     onChange={date => {
                         setStartDate1(date);
-                        onSetDates();
+                        onSetDates(date, endDate1, startDate2, endDate2);
                     }}
                     customInput={<DateCustomInput />}
                     selectsStart
@@ -103,7 +91,7 @@ export default function TransactionsSummary(props) {
                     selected={endDate1}
                     onChange={date => {
                         setEndDate1(date);
-                        onSetDates();
+                        onSetDates(startDate1, date, startDate2, endDate2);
                     }}
                     customInput={<DateCustomInput />}
                     selectsEnd
@@ -121,7 +109,7 @@ export default function TransactionsSummary(props) {
                     selected={startDate2}
                     onChange={date => {
                         setStartDate2(date);
-                        onSetDates();
+                        onSetDates(startDate1, endDate1, date, endDate2);
                     }}
                     customInput={<DateCustomInput />}
                     selectsStart
@@ -135,7 +123,7 @@ export default function TransactionsSummary(props) {
                     selected={endDate2}
                     onChange={date => {
                         setEndDate2(date);
-                        onSetDates();
+                        onSetDates(startDate1, endDate1, startDate2, date);
                     }}
                     customInput={<DateCustomInput />}
                     selectsEnd
@@ -160,14 +148,14 @@ export default function TransactionsSummary(props) {
                                     </TableRow>
                                 </TableHead>
                                 <TableBody>
-                                    {props.currentBalances.map(row => (
-                                    <TableRow key={row.account}>
+                                    {props.currentBalancesAccounts.map(row => (
+                                    <TableRow key={row.name}>
                                         <TableCell classes={{body: classes.rowIdxStyle}}>
-                                            {row.account}
+                                            {row.name}
                                         </TableCell>
                                         <TableCell classes={{body: classes.cellStyle}}>
                                         <NumberFormat 
-                                            value={row.balance1} 
+                                            value={row.net1} 
                                             displayType={'text'} 
                                             thousandSeparator={true} 
                                             decimalScale={2}
@@ -189,14 +177,14 @@ export default function TransactionsSummary(props) {
                                     </TableRow>
                                 </TableHead>
                                 <TableBody>
-                                    {props.filteredGroups.map(row => (
-                                    <TableRow key={row.group}>
+                                    {props.filteredBalancesGroups.map(row => (
+                                    <TableRow key={row.name}>
                                         <TableCell classes={{body: classes.rowIdxStyle}}>
-                                            {row.group}
+                                            {row.name}
                                         </TableCell>
                                         <TableCell classes={{body: classes.cellStyle}}>
                                         <NumberFormat 
-                                            value={row.balance} 
+                                            value={row.net1} 
                                             displayType={'text'} 
                                             thousandSeparator={true} 
                                             decimalScale={2}
@@ -224,10 +212,10 @@ export default function TransactionsSummary(props) {
                                     </TableRow>
                                 </TableHead>
                                 <TableBody>
-                                    {props.filteredBalances.map(row => (
-                                    <TableRow key={row.account}>
+                                    {props.filteredBalancesAccounts.map(row => (
+                                    <TableRow key={row.name}>
                                         <TableCell classes={{body: classes.rowIdxStyle}}>
-                                            {row.account}
+                                            {row.name}
                                         </TableCell>
                                         <TableCell classes={{body: classes.cellStyle}}>
                                         <NumberFormat 
@@ -247,7 +235,7 @@ export default function TransactionsSummary(props) {
                                         </TableCell>
                                         <TableCell classes={{body: classes.cellStyle}}>
                                         <NumberFormat 
-                                            value={row.balance1} 
+                                            value={row.net1} 
                                             displayType={'text'} 
                                             thousandSeparator={true} 
                                             decimalScale={2}
@@ -270,8 +258,8 @@ export default function TransactionsSummary(props) {
                                     </TableRow>
                                 </TableHead>
                                 <TableBody>
-                                    {props.filteredBalances.map(row => (
-                                    <TableRow key={row.account}>
+                                    {props.filteredBalancesAccounts.map(row => (
+                                    <TableRow key={row.name}>
                                         <TableCell classes={{body: classes.cellStyle2}}>
                                         <NumberFormat 
                                             value={row.credit2} 
@@ -290,7 +278,7 @@ export default function TransactionsSummary(props) {
                                         </TableCell>
                                         <TableCell classes={{body: classes.cellStyle2}}>
                                         <NumberFormat 
-                                            value={row.balance2} 
+                                            value={row.net2} 
                                             displayType={'text'} 
                                             thousandSeparator={true} 
                                             decimalScale={2}
@@ -318,14 +306,14 @@ export default function TransactionsSummary(props) {
                                     </TableRow>
                                 </TableHead>
                                 <TableBody>
-                                    {props.filteredGroups.map(row => (
-                                    <TableRow key={row.group}>
+                                    {props.filteredBalancesGroups.map(row => (
+                                    <TableRow key={row.name}>
                                         <TableCell classes={{body: classes.rowIdxStyle}}>
-                                            {row.group}
+                                            {row.name}
                                         </TableCell>
                                         <TableCell classes={{body: classes.cellStyle}}>
                                         <NumberFormat 
-                                            value={row.credit} 
+                                            value={row.credit1} 
                                             displayType={'text'} 
                                             thousandSeparator={true} 
                                             decimalScale={2}
@@ -333,7 +321,7 @@ export default function TransactionsSummary(props) {
                                         </TableCell>
                                         <TableCell classes={{body: classes.cellStyle}}>
                                         <NumberFormat 
-                                            value={row.debit} 
+                                            value={row.debit1} 
                                             displayType={'text'} 
                                             thousandSeparator={true} 
                                             decimalScale={2}
@@ -341,7 +329,7 @@ export default function TransactionsSummary(props) {
                                         </TableCell>
                                         <TableCell classes={{body: classes.cellStyle}}>
                                         <NumberFormat 
-                                            value={row.balance} 
+                                            value={row.net1} 
                                             displayType={'text'} 
                                             thousandSeparator={true} 
                                             decimalScale={2}
@@ -364,11 +352,11 @@ export default function TransactionsSummary(props) {
                                     </TableRow>
                                 </TableHead>
                                 <TableBody>
-                                    {props.filteredGroups.map(row => (
-                                    <TableRow key={row.group}>
+                                    {props.filteredBalancesGroups.map(row => (
+                                    <TableRow key={row.name}>
                                         <TableCell classes={{body: classes.cellStyle2}}>
                                         <NumberFormat 
-                                            value={row.credit} 
+                                            value={row.credit2} 
                                             displayType={'text'} 
                                             thousandSeparator={true} 
                                             decimalScale={2}
@@ -376,7 +364,7 @@ export default function TransactionsSummary(props) {
                                         </TableCell>
                                         <TableCell classes={{body: classes.cellStyle2}}>
                                         <NumberFormat 
-                                            value={row.debit} 
+                                            value={row.debit2} 
                                             displayType={'text'} 
                                             thousandSeparator={true} 
                                             decimalScale={2}
@@ -384,7 +372,7 @@ export default function TransactionsSummary(props) {
                                         </TableCell>
                                         <TableCell classes={{body: classes.cellStyle2}}>
                                         <NumberFormat 
-                                            value={row.balance} 
+                                            value={row.net2} 
                                             displayType={'text'} 
                                             thousandSeparator={true} 
                                             decimalScale={2}

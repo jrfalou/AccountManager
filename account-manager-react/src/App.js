@@ -21,18 +21,21 @@ class App extends Component {
       allTransactions:[],
       dbGroups:[],
       allGroups:[],
-      filteredGroups:[],
       dbAccounts:[],
       allAccounts:[],
-      allBalances:[],
-      currentBalances:[],
-      filteredBalances:[],
-      filterDates: { 
-        startDate1:'2001-01-01',
-        endDate1:'3000-01-01',
-        startDate2:'2001-01-01',
-        endDate2:'3000-01-01'
-      },
+      allBalances:{'accounts':[], 'groups':[]},
+      currentBalances:{'accounts':[], 'groups':[]},
+      filteredBalances:{'accounts':[], 'groups':[]},
+      filterPeriods: [
+        { 
+          start_date: moment().startOf('year').format('YYYY-MM-DD'),
+          end_date: moment().format('YYYY-MM-DD'),
+        },
+        {
+          start_date: moment().add(-1, 'y').startOf('year').format('YYYY-MM-DD'),
+          end_date: moment().add(-1, 'y').format('YYYY-MM-DD'),
+        }
+      ],
       selectedTab:0,
     }
   }
@@ -56,17 +59,10 @@ class App extends Component {
   }
 
   getFilteredBalances = () => {
-    this.doPost('accounts/balances/filtered', { 
-      'accounts': [
-          { 'name': 'all'
-          , 'filter_dates': this.state.filterDates
-          }]
-    });
-    this.doPost('groups/balances/filtered', { 
-      'groups': [
-          { 'name': 'all'
-          , 'filter_dates': this.state.filterDates
-          }]
+    this.doPost('balances/filtered', { 
+      'accounts': [{'name': 'all'},], 
+      'groups': [{'name': 'all'},], 
+      'periods': this.state.filterPeriods
     });
   }
 
@@ -84,10 +80,12 @@ class App extends Component {
           this.setState({ dbGroups: result[fetchType], allGroups: result[fetchType] });
         }else if(fetchType === 'accounts'){
           this.setState({ dbAccounts: result[fetchType], allAccounts: result[fetchType] });
-        }else if(fetchType === 'accounts/balances/all'){
-          this.setState({ allBalances: result['accountsBalances'] });
-        }else if(fetchType === 'accounts/balances/current'){
-          this.setState({ currentBalances: result['currentAccountsBalances'] });
+        }else if(fetchType === 'balances/all'){
+          this.setState({ allBalances: result['allBalances'] });
+        }else if(fetchType === 'balances/current'){
+          this.setState({ currentBalances: result['currentBalances'] });
+        }else if(fetchType === 'balances/filtered'){
+          this.setState({ filteredBalances: result['filteredBalances'] });
         }else if(fetchType === 'all_db'){
           this.setState({ 
             dbTransactions: result['transactions'], 
@@ -96,8 +94,8 @@ class App extends Component {
             allGroups: result['groups'],
             dbAccounts: result['accounts'], 
             allAccounts: result['accounts'],
-            currentBalances: result['currentAccountsBalances'], 
-            allBalances: result['accountsBalances'],
+            allBalances: result['allBalances'],
+            currentBalances: result['currentBalances'],
           });
         }
       },
@@ -133,10 +131,9 @@ class App extends Component {
           dbGroups: result['groups'] ? result['groups'] : this.state.dbGroups,
           dbAccounts: result['accounts'] ? result['accounts'] : this.state.dbAccounts,
           allAccounts: result['accounts'] ? result['accounts'] : this.state.allAccounts,
-          allBalances: result['accountsBalances'] ? result['accountsBalances'] : this.state.allBalances,
-          currentBalances: result['currentAccountsBalances'] ? result['currentAccountsBalances'] : this.state.currentBalances,
-          filteredBalances: result['filteredAccountsBalances'] ? result['filteredAccountsBalances'] : this.state.filteredBalances,
-          filteredGroups: result['filteredGroupsBalances'] ? result['filteredGroupsBalances'] : this.state.filteredGroups,
+          allBalances: result['allBalances'] ? result['allBalances'] : this.state.allBalances,
+          currentBalances: result['currentBalances'] ? result['currentBalances'] : this.state.currentBalances,
+          filteredBalances: result['filteredBalances'] ? result['filteredBalances'] : this.state.filteredBalances,
         });
       }
     )
@@ -205,26 +202,19 @@ class App extends Component {
   //#region TransactionsSummary props functions
   onSetFilteredDates = (startDt1, endDt1, startDt2, endDt2) => {
     this.setState( { 
-      filterDates: {
-        startDate1: moment(startDt1).format('YYYY-MM-DD'),
-        endDate1: moment(endDt1).format('YYYY-MM-DD'),
-        startDate2: moment(startDt2).format('YYYY-MM-DD'),
-        endDate2: moment(endDt2).format('YYYY-MM-DD'),
-      }
+      filterPeriods: [
+        { 
+          start_date: moment(startDt1).format('YYYY-MM-DD'),
+          end_date: moment(endDt1).format('YYYY-MM-DD'),
+        },
+        { 
+          start_date: moment(startDt2).format('YYYY-MM-DD'),
+          end_date: moment(endDt2).format('YYYY-MM-DD'),
+        },
+      ],
     });
     setTimeout(function() {
-      this.doPost('accounts/balances/filtered', { 
-          'accounts': [
-            { 'name': 'all'
-            ,'filter_dates': this.state.filterDates
-            }]
-      });
-      this.doPost('groups/balances/filtered', { 
-          'groups': [
-            { 'name': 'all'
-            ,'filter_dates': this.state.filterDates
-            }]
-      });
+      this.getFilteredBalances();
     }.bind(this), 300);
   }
   //#endregion
@@ -305,9 +295,10 @@ class App extends Component {
               </Grid>
               <Grid item xs={6}>
                 <TransactionsSummary 
-                  currentBalances={this.state.currentBalances}
-                  filteredBalances={this.state.filteredBalances}
-                  filteredGroups={this.state.filteredGroups}
+                  currentBalancesAccounts={this.state.currentBalances['accounts']}
+                  filteredBalancesAccounts={this.state.filteredBalances['accounts']}
+                  filteredBalancesGroups={this.state.filteredBalances['groups']}
+                  filterDates={this.state.filterPeriods}
                   setDates={this.onSetFilteredDates}/>
               </Grid>
             </Grid>

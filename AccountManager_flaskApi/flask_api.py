@@ -9,6 +9,7 @@ from database_setup import Base, Transaction, BankAccount, CostGroup
 import accounts_api as accountsApi
 import groups_api as groupsApi
 import transactions_api as transactionsApi
+import balances_api as balancesApi
 
 class FlaskApi:
     def __init__(self, debug_mode):
@@ -30,7 +31,6 @@ class FlaskApi:
         @self.app.route('/')
         @self.app.route('/all_db', methods=['GET'])
         def all_db_function():
-            print('test')
             return self.get_all_db()
 
         @self.app.route('/transactions', methods = ['GET', 'POST'])
@@ -58,18 +58,8 @@ class FlaskApi:
                     accountsApi.refresh_account_from_file(session=self.session, account=account)
             return self.get_all_db()
 
-        @self.app.route('/accounts/balances/all', methods=['GET'])
-        def all_balance_function():
-            return accountsApi.get_account_balances(session=self.session, get_type='all')
-            
-        @self.app.route('/accounts/balances/filtered', methods=['POST'])
-        def filtered_balance_function():
-            return accountsApi.get_account_balances(session=self.session
-                                                    , params_json=request.json
-                                                    , get_type='filtered')
-
         @self.app.route('/accounts/balances/current', methods=['GET'])
-        def current_balance_function():
+        def current_account_balances_function():
             return accountsApi.get_account_current_balances(session=self.session, get_type='current')
 
         @self.app.route('/groups', methods = ['GET'])
@@ -79,24 +69,22 @@ class FlaskApi:
             # elif request.method == 'POST':
             #     return insert_accounts(request.json)
 
-        @self.app.route('/groups/balances/all', methods=['GET'])
-        def all_group_balance_function():
-            return groupsApi.get_group_balances(session=self.session, get_type='all')
+        @self.app.route('/balances/all', methods=['GET'])
+        def all_balances_function():
+            return balancesApi.get_balances(session=self.session, get_type='all')
             
-        @self.app.route('/groups/balances/filtered', methods=['POST'])
-        def filtered_group_balance_function():
-            return groupsApi.get_group_balances(session=self.session
-                                                , params_json=request.json
-                                                , get_type='filtered')
+        @self.app.route('/balances/filtered', methods=['POST'])
+        def filtered_balances_function():
+            return balancesApi.get_balances(session=self.session, params_json=request.json, get_type='filtered')
 
     def get_all_db(self):
         all_accounts = json.loads(accountsApi.get_accounts(session=self.session).data)
-        all_account_balances = json.loads(accountsApi.get_account_balances(session=self.session, get_type='all').data)
-        all_current_balances = json.loads(accountsApi.get_account_current_balances(session=self.session).data)
+        all_balances = json.loads(balancesApi.get_balances(session=self.session, get_type='all').data)
+        all_accounts_current_balances = json.loads(accountsApi.get_account_current_balances(session=self.session).data)
         all_groups = json.loads(groupsApi.get_groups(session=self.session).data)
         all_transactions = json.loads(transactionsApi.get_transactions(session=self.session).data)
         return dict(itertools.chain(all_accounts.items()
-                                    , all_account_balances.items()
-                                    , all_current_balances.items()
+                                    , all_balances.items()
+                                    , all_accounts_current_balances.items()
                                     , all_groups.items()
                                     , all_transactions.items()))
