@@ -100,7 +100,7 @@ def get_transactions_from_file(account_name, account_uniq_references, current_fi
         df = df[pd.notnull(df['Date'])]
         df = df[df['description']!='INITIAL BALANCE']
         date_format = '%d/%m/%Y'
-        if not validate_date_format(df['Date'].iloc[1], date_format):
+        if not utils.validate_date_format(df['Date'].iloc[1], date_format):
             date_format = '%Y-%m-%d'
         df['date'] = df.apply(lambda row: datetime.datetime.strptime(row['Date'], date_format), axis=1)
     elif account_name.lower().find('amex') > -1:
