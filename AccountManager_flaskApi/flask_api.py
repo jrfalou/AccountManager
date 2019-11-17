@@ -1,28 +1,23 @@
 from flask import Flask, request, jsonify
 from flask_cors import CORS
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
 import json
 import itertools
 
-from database_setup import Base, Transaction, BankAccount, CostGroup
+from database_setup import Transaction, BankAccount, CostGroup
 import accounts_api as accountsApi
 import groups_api as groupsApi
 import transactions_api as transactionsApi
 import balances_api as balancesApi
 
 class FlaskApi:
-    def __init__(self, debug_mode):
+    def __init__(self, debug_mode, session, fx_helper):
         self.app = Flask(__name__)
         self.app.debug = debug_mode
         self.app.config['JSON_SORT_KEYS'] = False
         cors = CORS(self.app, resources={r"/*": {"origins": "http://localhost:3000"}})
 
-        #Connect to Database and create database session
-        engine = create_engine('sqlite:///account-manager.db?check_same_thread=False')
-        Base.metadata.bind = engine
-        DBSession = sessionmaker(bind=engine)
-        self.session = DBSession()
+        self.session = session
+        self.fx_helper = fx_helper
     
     def run(self, host='0.0.0.0', port=4996):
         self.app.run(host=host, port=port)
@@ -71,16 +66,20 @@ class FlaskApi:
 
         @self.app.route('/balances/all', methods=['GET'])
         def all_balances_function():
-            return balancesApi.get_balances(session=self.session, get_type='all')
+            return balancesApi.get_balances(session=self.session, fx_helper=self.fx_helper, get_type='all')
             
         @self.app.route('/balances/filtered', methods=['POST'])
         def filtered_balances_function():
-            return balancesApi.get_balances(session=self.session, params_json=request.json, get_type='filtered')
+            return balancesApi.get_balances(session=self.session, fx_helper=self.fx_helper, params_json=request.json, get_type='filtered')
+
+        @self.app.route('/fxRates', methods=['GET'])
+        def get_fx_rates():
+            return self.fx_helper.get_fx_rates()
 
     def get_all_db(self):
         all_accounts = json.loads(accountsApi.get_accounts(session=self.session).data)
-        all_balances = json.loads(balancesApi.get_balances(session=self.session, get_type='all').data)
-        all_accounts_current_balances = json.loads(accountsApi.get_account_current_balances(session=self.session).data)
+        all_balances = json.loads(balancesApi.get_balances(session=self.session, fx_helper=self.fx_helper, get_type='all').data)
+        all_accounts_current_balances = json.loads(accountsApi.get_account_current_balances(session=self.session, fx_helper=self.fx_helper).data)
         all_groups = json.loads(groupsApi.get_groups(session=self.session).data)
         all_transactions = json.loads(transactionsApi.get_transactions(session=self.session).data)
         return dict(itertools.chain(all_accounts.items()

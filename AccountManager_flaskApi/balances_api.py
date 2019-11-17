@@ -1,7 +1,7 @@
 import datetime
 from flask import jsonify
 
-from database_setup import Transaction
+from database_setup import Transaction, BankAccount
 
 class DateFilteredSummary:
     def __init__(self, start_balance):
@@ -40,6 +40,7 @@ def get_summaries_params(params_json):
     accounts = {}
     groups = []
     periods = []
+    currencies = []
     if 'accounts' in params_json:
         accounts = get_accounts_params(params_json['accounts'])
     if 'groups' in params_json:
@@ -51,8 +52,10 @@ def get_summaries_params(params_json):
                 datetime.datetime.strptime(period['end_date'], "%Y-%m-%d").date()
             ) 
         for period in params_json['periods']]
-        
-    return (accounts, groups, periods)
+    if 'currencies' in params_json:
+        currencies = params_json['currencies']
+
+    return (accounts, groups, periods, currencies)
 
 def get_period_summaries(elt, summaries_list):
     summaries = {'name': elt}
@@ -91,50 +94,63 @@ def get_default_balances_json():
                 'start_date': '2000-01-01',
                 'end_date': '3000-01-01',
             }
-        ]
+        ],
+        'currencies': ['EUR', 'GBP', 'USD'],
     }
     return params_json
 
-def get_balances(session, params_json='', get_type=''):
+def get_balances(session, fx_helper, params_json='', get_type=''):
     if params_json == '':
         params_json = get_default_balances_json()
 
     print('get_balances', get_type, params_json)
 
-    accounts, groups, periods = get_summaries_params(params_json=params_json)
+    accounts, groups, periods, currencies = get_summaries_params(params_json=params_json)
     
     all_spendings = session.query(Transaction).with_entities(
-                                                            Transaction.account
-                                                            , Transaction.group
-                                                            , Transaction.amount
-                                                            , Transaction.date).all()
+        Transaction.account
+        , Transaction.group
+        , Transaction.amount
+        , Transaction.date).all()
+    accounts_ccy = session.query(BankAccount).with_entities(
+        BankAccount.name
+        , BankAccount.currency).all()
 
-    #balances will have
-    #accounts balances in position 0
-    #groups balances in position 1
-    balances = ({},{}) 
+    account_ccies = {account.name: account.currency for account in accounts_ccy}
+
+    #balances is a dictionary with currencies as keys
+    #balances[ccy][0]: accounts balances for ccy
+    #balances[ccy][1]: groups balances for ccy    
+    balances = {ccy: ({},{}) for ccy in currencies} 
 
     all_accounts_mode = 'all' in accounts
     all_groups_mode = 'all' in groups
-    total_start_balance = 0
-    if not all_accounts_mode:
-        for account in accounts:
-            balances[0][account] = [DateFilteredSummary(accounts[account].start_balance) for period in periods]
-            total_start_balance += accounts[account].start_balance
-    if not all_groups_mode:
-        for group in groups:
-            balances[1][group] = [DateFilteredSummary(0) for period in periods]
+    for ccy in balances:
+        total_start_balance = 0
+        if not all_accounts_mode:
+            for account in accounts:
+                balances[ccy][0][account] = [DateFilteredSummary(accounts[account].start_balance) for period in periods]
+                start_dt = datetime.datetime(accounts[account].start_date.year, 
+                                            accounts[account].start_date.month, 
+                                            accounts[account].start_date.day)
+                start_balance_fx = 1 if ccy == account_ccies[account] \
+                                        else fx_helper.get_rate(account_ccies[account] + '/' + ccy, start_dt)
+                total_start_balance += accounts[account].start_balance * start_balance_fx
+        if not all_groups_mode:
+            for group in groups:
+                balances[ccy][1][group] = [DateFilteredSummary(0) for period in periods]
 
-    balances[0]['Total'] = [DateFilteredSummary(total_start_balance) for period in periods]
-    balances[1]['Total'] = [DateFilteredSummary(0) for period in periods]
+        balances[ccy][0]['Total'] = [DateFilteredSummary(total_start_balance) for period in periods]
+        balances[ccy][1]['Total'] = [DateFilteredSummary(0) for period in periods]
 
     for spending in all_spendings:
         account = spending[0]
         group = spending[1]
         amount = spending[2]
         transaction_dt = spending[3]
+        transaction_datetime = datetime.datetime(transaction_dt.year, transaction_dt.month, transaction_dt.day)
 
-        if (not all_accounts_mode and account not in balances[0]) or (not all_groups_mode and group not in balances[1]):
+        if (not all_accounts_mode and account not in balances[currencies[0]][0]) or (not all_groups_mode and group not in balances[currencies[0]][1]):
             continue
         
         period_i = 0
@@ -142,25 +158,31 @@ def get_balances(session, params_json='', get_type=''):
             if transaction_dt >= period[0] and transaction_dt <= period[1]:
                 if account in accounts and not accounts[account].is_valid_date(transaction_dt):
                     continue
-                if account not in balances[0]:
-                    balances[0][account] = [DateFilteredSummary(0) for period in periods]
-                if group not in balances[1]:
-                    balances[1][group] = [DateFilteredSummary(0) for period in periods]
-                balances[0][account][period_i].credit -= (amount if amount < 0 else 0) 
-                balances[0][account][period_i].debit -= (amount if amount > 0 else 0)
-                balances[1][group][period_i].credit -= (amount if amount < 0 else 0) 
-                balances[1][group][period_i].debit -= (amount if amount > 0 else 0)
-                balances[0]['Total'][period_i].credit -= (amount if amount < 0 else 0) 
-                balances[0]['Total'][period_i].debit -= (amount if amount > 0 else 0)
-                balances[1]['Total'][period_i].credit -= (amount if amount < 0 else 0) 
-                balances[1]['Total'][period_i].debit -= (amount if amount > 0 else 0)
+                for ccy in balances:
+                    if account not in balances[ccy][0]:
+                        balances[ccy][0][account] = [DateFilteredSummary(0) for period in periods]
+                    if group not in balances[ccy][1]:
+                        balances[ccy][1][group] = [DateFilteredSummary(0) for period in periods]
+                    amount_fx = amount * fx_helper.get_rate(account_ccies[account] + '/' + ccy, transaction_datetime)
+                    balances[ccy][0][account][period_i].credit -= (amount_fx if amount_fx < 0 else 0) 
+                    balances[ccy][0][account][period_i].debit -= (amount_fx if amount_fx > 0 else 0)
+                    balances[ccy][1][group][period_i].credit -= (amount_fx if amount_fx < 0 else 0) 
+                    balances[ccy][1][group][period_i].debit -= (amount_fx if amount_fx > 0 else 0)
+                    balances[ccy][0]['Total'][period_i].credit -= (amount_fx if amount_fx < 0 else 0) 
+                    balances[ccy][0]['Total'][period_i].debit -= (amount_fx if amount_fx > 0 else 0)
+                    balances[ccy][1]['Total'][period_i].credit -= (amount_fx if amount_fx < 0 else 0) 
+                    balances[ccy][1]['Total'][period_i].debit -= (amount_fx if amount_fx > 0 else 0)
             period_i += 1
                 
     all_balances = {
-        'accounts': [get_period_summaries(a, balances[0][a]) for a in get_sorted_elts_from_dict(balances[0])],
-        'groups': [get_period_summaries(a, balances[1][a]) for a in get_sorted_elts_from_dict(balances[1])],
+        ccy: {
+            'accounts': [get_period_summaries(a, balances[ccy][0][a]) for a in get_sorted_elts_from_dict(balances[ccy][0])],
+            'groups': [get_period_summaries(a, balances[ccy][1][a]) for a in get_sorted_elts_from_dict(balances[ccy][1])],
+        } for ccy in balances
     }
     
+    fx_helper.memory_to_db()
+
     if get_type == 'all':
         return jsonify(allBalances= all_balances)
     elif get_type == 'filtered':

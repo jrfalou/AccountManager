@@ -17,15 +17,16 @@ class App extends Component {
   constructor(props){
     super(props);
     this.state={
+      mainCcy:'GBP',
       dbTransactions:[],
       allTransactions:[],
       dbGroups:[],
       allGroups:[],
       dbAccounts:[],
       allAccounts:[],
-      allBalances:{'accounts':[], 'groups':[]},
-      currentBalances:{'accounts':[], 'groups':[]},
-      filteredBalances:{'accounts':[], 'groups':[]},
+      allBalances:{'GBP': {'accounts': [], 'groups': [],}},
+      currentBalances:{'GBP': {'accounts': [], 'groups': [],}},
+      filteredBalances:{'GBP': {'accounts': [], 'groups': [],}},
       filterPeriods: [
         { 
           start_date: moment().startOf('year').format('YYYY-MM-DD'),
@@ -36,6 +37,7 @@ class App extends Component {
           end_date: moment().add(-1, 'y').format('YYYY-MM-DD'),
         }
       ],
+      summaryCurrencies: ['EUR','GBP','USD'],
       selectedTab:0,
     }
   }
@@ -55,14 +57,15 @@ class App extends Component {
   //#region fetch from/to flask distant Api
   doFetchAll(){
     this.doFetch('all_db');
-    this.getFilteredBalances();
+    // this.getFilteredBalances();
   }
 
   getFilteredBalances = () => {
     this.doPost('balances/filtered', { 
       'accounts': [{'name': 'all'},], 
       'groups': [{'name': 'all'},], 
-      'periods': this.state.filterPeriods
+      'periods': this.state.filterPeriods,
+      'currencies': this.state.summaryCurrencies,
     });
   }
 
@@ -96,7 +99,7 @@ class App extends Component {
             allAccounts: result['accounts'],
             allBalances: result['allBalances'],
             currentBalances: result['currentBalances'],
-          });
+          }, this.getFilteredBalances);
         }
       },
       (error) => {
@@ -134,7 +137,7 @@ class App extends Component {
           allBalances: result['allBalances'] ? result['allBalances'] : this.state.allBalances,
           currentBalances: result['currentBalances'] ? result['currentBalances'] : this.state.currentBalances,
           filteredBalances: result['filteredBalances'] ? result['filteredBalances'] : this.state.filteredBalances,
-        });
+        }, (fetchType !== 'balances/filtered' ? this.getFilteredBalances : null));
       }
     )
     .catch((error) => {
@@ -195,7 +198,7 @@ class App extends Component {
 
   onRefreshFromFiles = () => {
     this.doPost('accounts/refreshFromFile/all');
-    this.getFilteredBalances();
+    // this.getFilteredBalances();
   }
   //#endregion
 
@@ -212,10 +215,11 @@ class App extends Component {
           end_date: moment(endDt2).format('YYYY-MM-DD'),
         },
       ],
-    });
-    setTimeout(function() {
-      this.getFilteredBalances();
-    }.bind(this), 300);
+    }, this.getFilteredBalances
+  );
+    // setTimeout(function() {
+    //   this.getFilteredBalances();
+    // }.bind(this), 300);
   }
   //#endregion
 
@@ -295,9 +299,9 @@ class App extends Component {
               </Grid>
               <Grid item xs={6}>
                 <TransactionsSummary 
-                  currentBalancesAccounts={this.state.currentBalances['accounts']}
-                  filteredBalancesAccounts={this.state.filteredBalances['accounts']}
-                  filteredBalancesGroups={this.state.filteredBalances['groups']}
+                  currentBalancesAccounts={this.state.currentBalances[this.state.mainCcy]['accounts']}
+                  filteredBalancesAccounts={this.state.filteredBalances[this.state.mainCcy]['accounts']}
+                  filteredBalancesGroups={this.state.filteredBalances[this.state.mainCcy]['groups']}
                   filterDates={this.state.filterPeriods}
                   setDates={this.onSetFilteredDates}/>
               </Grid>

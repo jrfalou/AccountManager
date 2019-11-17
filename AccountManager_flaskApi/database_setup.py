@@ -74,7 +74,32 @@ class BankAccount(Base):
             'id':self.id,
             'edited':False,
         }
+#create the class BankAccount and extend it from the Base Class.
+class FxRate(Base):
+    __tablename__ = 'fxrate'
+
+    fx_pair = Column(String(250), primary_key=True)
+    rate_dt = Column(Date, primary_key=True)
+    rate_val = Column(Float, nullable=False)
+
+    @property
+    def serialize(self):
+        return {
+            'fx_pair':self.fx_pair,
+            'rate_dt':self.rate_dt.strftime("%Y-%m-%d"),
+            'rate_val':self.rate_val,
+        }
+
+    # def __repr__(self):
+    #     return 'FxRate()'
+
+    def __str__(self):
+        return self.fx_pair + ' ' + self.rate_dt.strftime("%Y-%m-%d") + ' ' + str(self.rate_val)
+
+    # def toStr(self):
+    #     return self.fx_pair + ' ' + self.rate_dt.strftime("%Y-%m-%d") + ' ' + str(self.rate_val)
 
 #creates a create_engine instance at the bottom of the file
 engine = create_engine('sqlite:///account-manager.db')
-Base.metadata.create_all(engine)
+Base.metadata.create_all(bind=engine)
+# Base.metadata.create_all(engine)
