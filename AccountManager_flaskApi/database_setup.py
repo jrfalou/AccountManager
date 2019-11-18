@@ -48,6 +48,9 @@ class CostGroup(Base):
             'id':self.id,
         }
 
+    def __str__(self):
+        return str(self.id) + ',' + self.name + ',' + self.parent
+
 #create the class BankAccount and extend it from the Base Class.
 class BankAccount(Base):
     __tablename__ = 'bankaccount'
@@ -76,6 +79,13 @@ class BankAccount(Base):
             'id':self.id,
             'edited':False,
         }
+
+    def __str__(self):
+        return str(self.id) + ',' + self.name + ',' + self.start_date.strftime("%Y-%m-%d") + ',' + \
+            str(self.start_balance) + ',' + self.current_date.strftime("%Y-%m-%d") + ',' + \
+            str(self.current_balance) + ',' + self.currency + ',' + self.dataOrigin + ',' + \
+            self.dataPath
+
 #create the class BankAccount and extend it from the Base Class.
 class FxRate(Base):
     __tablename__ = 'fxrate'
@@ -92,14 +102,8 @@ class FxRate(Base):
             'rate_val':self.rate_val,
         }
 
-    # def __repr__(self):
-    #     return 'FxRate()'
-
     def __str__(self):
         return self.fx_pair + ' ' + self.rate_dt.strftime("%Y-%m-%d") + ' ' + str(self.rate_val)
-
-    # def toStr(self):
-    #     return self.fx_pair + ' ' + self.rate_dt.strftime("%Y-%m-%d") + ' ' + str(self.rate_val)
 
 #creates a create_engine instance at the bottom of the file
 engine = create_engine('sqlite:///account-manager.db')

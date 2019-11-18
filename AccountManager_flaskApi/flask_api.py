@@ -10,7 +10,7 @@ import transactions_api as transactionsApi
 import balances_api as balancesApi
 
 class FlaskApi:
-    def __init__(self, debug_mode, session, fx_helper):
+    def __init__(self, debug_mode, session, fx_helper, groups_helper):
         self.app = Flask(__name__)
         self.app.debug = debug_mode
         self.app.config['JSON_SORT_KEYS'] = False
@@ -18,6 +18,7 @@ class FlaskApi:
 
         self.session = session
         self.fx_helper = fx_helper
+        self.groups_helper = groups_helper
     
     def run(self, host='0.0.0.0', port=4996):
         self.app.run(host=host, port=port)
@@ -60,18 +61,27 @@ class FlaskApi:
         @self.app.route('/groups', methods = ['GET', 'POST'])
         def group_function():
             if request.method == 'GET':
-                return groupsApi.get_groups(session=self.session)
+                return self.groups_helper.get_groups()
             elif request.method == 'POST':
-                groupsApi.insert_groups(session=self.session, newItems=request.json)
+                self.groups_helper.insert_groups(newItems=request.json)
                 return self.get_all_db()
 
         @self.app.route('/balances/all', methods=['GET'])
         def all_balances_function():
-            return balancesApi.get_balances(session=self.session, fx_helper=self.fx_helper, get_type='all')
+            return balancesApi.get_balances(
+                session=self.session, 
+                fx_helper=self.fx_helper, 
+                groups_helper=self.groups_helper,
+                get_type='all')
             
         @self.app.route('/balances/filtered', methods=['POST'])
         def filtered_balances_function():
-            return balancesApi.get_balances(session=self.session, fx_helper=self.fx_helper, params_json=request.json, get_type='filtered')
+            return balancesApi.get_balances(
+                session=self.session, 
+                fx_helper=self.fx_helper, 
+                groups_helper=self.groups_helper,
+                params_json=request.json, 
+                get_type='filtered')
 
         @self.app.route('/fxRates', methods=['GET'])
         def get_fx_rates():
@@ -79,9 +89,22 @@ class FlaskApi:
 
     def get_all_db(self):
         all_accounts = json.loads(accountsApi.get_accounts(session=self.session).data)
-        all_balances = json.loads(balancesApi.get_balances(session=self.session, fx_helper=self.fx_helper, get_type='all').data)
-        all_accounts_current_balances = json.loads(accountsApi.get_account_current_balances(session=self.session, fx_helper=self.fx_helper).data)
-        all_groups = json.loads(groupsApi.get_groups(session=self.session).data)
+        all_balances = json.loads(
+            balancesApi.get_balances(
+                session=self.session, 
+                fx_helper=self.fx_helper, 
+                groups_helper=self.groups_helper,
+                get_type='all'
+            ).data
+        )
+        all_accounts_current_balances = json.loads(
+            accountsApi.get_account_current_balances(
+                session=self.session, 
+                fx_helper=self.fx_helper, 
+                groups_helper=self.groups_helper
+            ).data
+        )
+        all_groups = json.loads(self.groups_helper.get_groups().data)
         all_transactions = json.loads(transactionsApi.get_transactions(session=self.session).data)
         return dict(itertools.chain(all_accounts.items()
                                     , all_balances.items()

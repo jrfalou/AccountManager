@@ -45,7 +45,7 @@ def insert_accounts(session, newItems):
         session.add(account)
     session.commit()
 
-def get_account_current_balances(session, fx_helper):
+def get_account_current_balances(session, fx_helper, groups_helper):
     all_accounts = session.query(BankAccount).with_entities(
                                                             BankAccount.name
                                                             , BankAccount.start_date
@@ -78,7 +78,12 @@ def get_account_current_balances(session, fx_helper):
         'currencies' : ['EUR','GBP','USD'],
     }
 
-    return balancesApi.get_balances(session, fx_helper, params_json=params_json, get_type='current')
+    return balancesApi.get_balances(
+        session=session, 
+        fx_helper=fx_helper, 
+        groups_helper=groups_helper, 
+        params_json=params_json, 
+        get_type='current')
     
 def get_transactions_from_file(account_name, account_uniq_references, current_file):
     print('get_transactions_from_file', account_name, current_file)

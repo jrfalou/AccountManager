@@ -60,13 +60,11 @@ def get_summaries_params(params_json):
 def get_period_summaries(elt, summaries_list):
     summaries = {'name': elt}
     summary_i = 1
-    # print(summaries_list)
     for summary in summaries_list:
         summaries['credit' + str(summary_i)] = summary.credit
         summaries['debit' + str(summary_i)] = summary.debit
         summaries['net' + str(summary_i)] = summary.net()
         summary_i += 1
-    # print(summaries)
     return summaries
 
 def get_sorted_elts_from_dict(elts_dict):
@@ -99,7 +97,7 @@ def get_default_balances_json():
     }
     return params_json
 
-def get_balances(session, fx_helper, params_json='', get_type=''):
+def get_balances(session, fx_helper, groups_helper, params_json='', get_type=''):
     if params_json == '':
         params_json = get_default_balances_json()
 
@@ -115,10 +113,8 @@ def get_balances(session, fx_helper, params_json='', get_type=''):
     accounts_ccy = session.query(BankAccount).with_entities(
         BankAccount.name
         , BankAccount.currency).all()
-    groups_parent = session.query(CostGroup).with_entities(CostGroup.name, CostGroup.parent).all()
 
     account_ccies = {account.name: account.currency for account in accounts_ccy}
-    group_parents = {group.name: group.parent for group in groups_parent}
 
     #balances is a dictionary with currencies as keys
     #balances[ccy][0]: accounts balances for ccy
@@ -140,7 +136,7 @@ def get_balances(session, fx_helper, params_json='', get_type=''):
                 total_start_balance += accounts[account].start_balance * start_balance_fx
         if not all_groups_mode:
             for group in groups:
-                parent_group = group_parents[group]
+                parent_group = groups_helper.get_parent(group)
                 if parent_group not in balances[ccy][1]:
                     balances[ccy][1][parent_group] = [DateFilteredSummary(0) for period in periods]
 
@@ -153,6 +149,7 @@ def get_balances(session, fx_helper, params_json='', get_type=''):
         amount = spending[2]
         transaction_dt = spending[3]
         transaction_datetime = datetime.datetime(transaction_dt.year, transaction_dt.month, transaction_dt.day)
+        parent_group = groups_helper.get_parent(group)
 
         if (not all_accounts_mode and account not in balances[currencies[0]][0]) or (not all_groups_mode and group not in balances[currencies[0]][1]):
             continue
@@ -166,7 +163,6 @@ def get_balances(session, fx_helper, params_json='', get_type=''):
                     if account not in balances[ccy][0]:
                         balances[ccy][0][account] = [DateFilteredSummary(0) for period in periods]
                     if group not in balances[ccy][1]:
-                        parent_group = group_parents[group]
                         if parent_group not in balances[ccy][1]:
                             balances[ccy][1][parent_group] = [DateFilteredSummary(0) for period in periods]
                     amount_fx = amount * fx_helper.get_rate(account_ccies[account] + '/' + ccy, transaction_datetime)
