@@ -8,6 +8,7 @@ import { Paper, Grid, AppBar, Tabs, Tab } from '@material-ui/core'
 import TransactionsGrid from './components/TransactionsGrid'
 import TransactionsSummary from './components/TransactionsSummary'
 import AccountsGrid from './components/AccountsGrid'
+import GroupsGrid from './components/GroupsGrid'
 import TabPanel from './components/TabPanel'
 
 //import temp
@@ -132,6 +133,7 @@ class App extends Component {
           dbTransactions: result['transactions'] ? result['transactions'] : this.state.dbTransactions,
           allTransactions: result['transactions'] ? result['transactions'] : this.state.allTransactions,
           dbGroups: result['groups'] ? result['groups'] : this.state.dbGroups,
+          allGroups: result['groups'] ? result['groups'] : this.state.allGroups,
           dbAccounts: result['accounts'] ? result['accounts'] : this.state.dbAccounts,
           allAccounts: result['accounts'] ? result['accounts'] : this.state.allAccounts,
           allBalances: result['allBalances'] ? result['allBalances'] : this.state.allBalances,
@@ -241,6 +243,24 @@ class App extends Component {
   }
   //#endregion
 
+  //#region GroupsGrid props functions
+  onSaveNewGroups = (newGroups) => {
+    var maxId = Math.max.apply(Math, this.state.allGroups.map(grp => { return grp.id; }));
+    var nextId = maxId + 1;
+    var newGroupsComplete = newGroups.map(
+      newGrp => {
+        delete newGrp.tableData;
+        var complement = { id:nextId, edited:true };
+        nextId = nextId + 1;
+        newGrp = Object.assign(newGrp, complement);
+        return newGrp;
+      }
+    );
+    var allGroupsNew = this.state.allGroups.concat(newGroupsComplete);
+    this.setState({allGroups: allGroupsNew});  
+  }
+  //#endregion
+
   //#region tabs functions
   a11yProps = index => {
     return {
@@ -280,7 +300,7 @@ class App extends Component {
         </AppBar>   
         <TabPanel value={this.state.selectedTab} index={0}>
           <Paper>
-            <Grid container spacing={2} alignItems={'flex-start'}>
+            <Grid container spacing={1} alignItems={'flex-start'}>
               <Grid item xs={6}>
                 <TransactionsGrid 
                   elementType='transactions'
@@ -313,8 +333,8 @@ class App extends Component {
         </TabPanel>
         <TabPanel value={this.state.selectedTab} index={2}>
           <Paper>
-            {/* <Grid container spacing={2} alignItems={'flex-start'}>
-              <Grid item xs={6}> */}
+            <Grid container spacing={2} alignItems={'flex-start'}>
+              <Grid item xs={9}>
                 <AccountsGrid 
                   elementType='accounts'
                   //AgGrid props
@@ -327,12 +347,22 @@ class App extends Component {
                   getEditedElementsCount={this.getEditedCount}
                   updateDbElements={this.updateDbElements}>
                 </AccountsGrid>
-              {/* </Grid>
-              <Grid item xs={6}>
-                <Paper>
-                </Paper>
               </Grid>
-            </Grid> */}
+              <Grid item xs={3}>
+                <GroupsGrid 
+                  elementType='groups'
+                  //AgGrid props
+                  allElements={this.state.allGroups}
+                  onEditedCell={this.onGridCellChanged}
+                  //Modal props
+                  onSaveNewElements={this.onSaveNewGroups}
+                  //Chips props
+                  getAllElementsCount={this.getAllCount}
+                  getEditedElementsCount={this.getEditedCount}
+                  updateDbElements={this.updateDbElements}>
+                </GroupsGrid>
+              </Grid>
+            </Grid>
           </Paper>
         </TabPanel>
       </div>

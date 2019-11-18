@@ -6,20 +6,22 @@ def get_groups(session):
    groups = session.query(CostGroup).all()
    return jsonify(groups= [g.serialize for g in groups])
 
-def insert_groups(session, newItems, doCommit):
-    groups = session.query(CostGroup).all()
-    maxId = 0
-    for group in groups:
-        if (group.id >= maxId):
-            maxId = group.id + 1
-
+def insert_groups(session, newItems):
+    insertedGroups = []
     for newItem in newItems:
-        if session.query(CostGroup).filter_by(name=newItem).scalar() is None:
+        group = None
+        #try and find if already present, in that case, update the values
+        if session.query(CostGroup).filter_by(id=newItem['id']).scalar() is not None:
+            group = session.query(CostGroup).filter_by(id=newItem['id']).one()
+            group.name = newItem['name']
+            group.parent = newItem['parent']
+        else: #if not present, add to table
             group = CostGroup(
-                id = maxId,
-                name = newItem,
+                id = newItem['id'],
+                name = newItem['name'],
+                parent = newItem['parent'],
             ) 
-            session.add(group)
-
-    if doCommit:
-        session.commit()
+                        
+        insertedGroups.append(group)
+        session.add(group)
+    session.commit()

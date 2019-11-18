@@ -57,12 +57,13 @@ class FlaskApi:
         def current_account_balances_function():
             return accountsApi.get_account_current_balances(session=self.session, get_type='current')
 
-        @self.app.route('/groups', methods = ['GET'])
+        @self.app.route('/groups', methods = ['GET', 'POST'])
         def group_function():
             if request.method == 'GET':
                 return groupsApi.get_groups(session=self.session)
-            # elif request.method == 'POST':
-            #     return insert_accounts(request.json)
+            elif request.method == 'POST':
+                groupsApi.insert_groups(session=self.session, newItems=request.json)
+                return self.get_all_db()
 
         @self.app.route('/balances/all', methods=['GET'])
         def all_balances_function():

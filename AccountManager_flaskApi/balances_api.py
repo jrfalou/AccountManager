@@ -1,7 +1,7 @@
 import datetime
 from flask import jsonify
 
-from database_setup import Transaction, BankAccount
+from database_setup import Transaction, BankAccount, CostGroup
 
 class DateFilteredSummary:
     def __init__(self, start_balance):
@@ -115,8 +115,10 @@ def get_balances(session, fx_helper, params_json='', get_type=''):
     accounts_ccy = session.query(BankAccount).with_entities(
         BankAccount.name
         , BankAccount.currency).all()
+    groups_parent = session.query(CostGroup).with_entities(CostGroup.name, CostGroup.parent).all()
 
     account_ccies = {account.name: account.currency for account in accounts_ccy}
+    group_parents = {group.name: group.parent for group in groups_parent}
 
     #balances is a dictionary with currencies as keys
     #balances[ccy][0]: accounts balances for ccy
@@ -138,7 +140,9 @@ def get_balances(session, fx_helper, params_json='', get_type=''):
                 total_start_balance += accounts[account].start_balance * start_balance_fx
         if not all_groups_mode:
             for group in groups:
-                balances[ccy][1][group] = [DateFilteredSummary(0) for period in periods]
+                parent_group = group_parents[group]
+                if parent_group not in balances[ccy][1]:
+                    balances[ccy][1][parent_group] = [DateFilteredSummary(0) for period in periods]
 
         balances[ccy][0]['Total'] = [DateFilteredSummary(total_start_balance) for period in periods]
         balances[ccy][1]['Total'] = [DateFilteredSummary(0) for period in periods]
@@ -162,12 +166,14 @@ def get_balances(session, fx_helper, params_json='', get_type=''):
                     if account not in balances[ccy][0]:
                         balances[ccy][0][account] = [DateFilteredSummary(0) for period in periods]
                     if group not in balances[ccy][1]:
-                        balances[ccy][1][group] = [DateFilteredSummary(0) for period in periods]
+                        parent_group = group_parents[group]
+                        if parent_group not in balances[ccy][1]:
+                            balances[ccy][1][parent_group] = [DateFilteredSummary(0) for period in periods]
                     amount_fx = amount * fx_helper.get_rate(account_ccies[account] + '/' + ccy, transaction_datetime)
                     balances[ccy][0][account][period_i].credit -= (amount_fx if amount_fx < 0 else 0) 
                     balances[ccy][0][account][period_i].debit -= (amount_fx if amount_fx > 0 else 0)
-                    balances[ccy][1][group][period_i].credit -= (amount_fx if amount_fx < 0 else 0) 
-                    balances[ccy][1][group][period_i].debit -= (amount_fx if amount_fx > 0 else 0)
+                    balances[ccy][1][parent_group][period_i].credit -= (amount_fx if amount_fx < 0 else 0) 
+                    balances[ccy][1][parent_group][period_i].debit -= (amount_fx if amount_fx > 0 else 0)
                     balances[ccy][0]['Total'][period_i].credit -= (amount_fx if amount_fx < 0 else 0) 
                     balances[ccy][0]['Total'][period_i].debit -= (amount_fx if amount_fx > 0 else 0)
                     balances[ccy][1]['Total'][period_i].credit -= (amount_fx if amount_fx < 0 else 0) 
