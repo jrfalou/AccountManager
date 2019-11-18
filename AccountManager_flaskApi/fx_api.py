@@ -44,7 +44,7 @@ class FxHelper:
                     return 1
             return self.fxRates_memory[fx_id].rate_val
         
-    def get_fx_rates(self):
+    def get_fx_rates_json(self):
         tmp_dict = self.fxRates_db
         tmp_dict.update(self.fxRates_memory)
         return jsonify(rates=[

@@ -10,7 +10,7 @@ import transactions_api as transactionsApi
 import balances_api as balancesApi
 
 class FlaskApi:
-    def __init__(self, debug_mode, session, fx_helper, groups_helper):
+    def __init__(self, debug_mode, session, fx_helper, groups_helper, accounts_helper, transactions_helper):
         self.app = Flask(__name__)
         self.app.debug = debug_mode
         self.app.config['JSON_SORT_KEYS'] = False
@@ -19,6 +19,8 @@ class FlaskApi:
         self.session = session
         self.fx_helper = fx_helper
         self.groups_helper = groups_helper
+        self.accounts_helper = accounts_helper
+        self.transactions_helper = transactions_helper
     
     def run(self, host='0.0.0.0', port=4996):
         self.app.run(host=host, port=port)
@@ -32,36 +34,38 @@ class FlaskApi:
         @self.app.route('/transactions', methods = ['GET', 'POST'])
         def transaction_function():
             if request.method == 'GET':
-                return transactionsApi.get_transactions(session=self.session)
+                return self.transactions_helper.get_transactions_json()
             elif request.method == 'POST':
-                transactionsApi.insert_transactions(session=self.session, newItems=request.json)
+                self.transactions_helper.insert_transactions(newItems=request.json)
                 return self.get_all_db()
 
         @self.app.route('/accounts', methods = ['GET', 'POST'])
         def account_function():
             if request.method == 'GET':
-                return accountsApi.get_accounts(session=self.session)
+                return self.accounts_helper.get_accounts_json()
             elif request.method == 'POST':
-                accountsApi.insert_accounts(session=self.session, newItems=request.json)
+                self.accounts_helper.insert_accounts(newItems=request.json)
                 return self.get_all_db()
 
         @self.app.route('/accounts/refreshFromFile/all', methods=['GET','POST'])
         def refresh_all_accounts_from_files():
             if request.method == 'POST':
-                all_accounts = json.loads(accountsApi.get_accounts(session=self.session).data)
-                # print(all_accounts)
+                all_accounts = json.loads(self.accounts_helper.get_accounts_json().data)
                 for account in all_accounts['accounts']:
-                    accountsApi.refresh_account_from_file(session=self.session, account=account)
+                    self.accounts_helper.refresh_account_from_file(account=account)
             return self.get_all_db()
 
         @self.app.route('/accounts/balances/current', methods=['GET'])
         def current_account_balances_function():
-            return accountsApi.get_account_current_balances(session=self.session, get_type='current')
+            return self.accounts_helper.get_account_current_balances(
+                fx_helper=self.fx_helper, 
+                groups_helper=self.groups_helper,
+                transactions_helper=self.transactions_helper)
 
         @self.app.route('/groups', methods = ['GET', 'POST'])
         def group_function():
             if request.method == 'GET':
-                return self.groups_helper.get_groups()
+                return self.groups_helper.get_groups_json()
             elif request.method == 'POST':
                 self.groups_helper.insert_groups(newItems=request.json)
                 return self.get_all_db()
@@ -69,43 +73,48 @@ class FlaskApi:
         @self.app.route('/balances/all', methods=['GET'])
         def all_balances_function():
             return balancesApi.get_balances(
-                session=self.session, 
                 fx_helper=self.fx_helper, 
                 groups_helper=self.groups_helper,
+                accounts_helper=self.accounts_helper,
+                transactions_helper=self.transactions_helper,
+                params_json='',
                 get_type='all')
             
         @self.app.route('/balances/filtered', methods=['POST'])
         def filtered_balances_function():
             return balancesApi.get_balances(
-                session=self.session, 
                 fx_helper=self.fx_helper, 
                 groups_helper=self.groups_helper,
+                accounts_helper=self.accounts_helper,
+                transactions_helper=self.transactions_helper,
                 params_json=request.json, 
                 get_type='filtered')
 
         @self.app.route('/fxRates', methods=['GET'])
         def get_fx_rates():
-            return self.fx_helper.get_fx_rates()
+            return self.fx_helper.get_fx_rates_json()
 
     def get_all_db(self):
-        all_accounts = json.loads(accountsApi.get_accounts(session=self.session).data)
+        all_accounts = json.loads(self.accounts_helper.get_accounts_json().data)
         all_balances = json.loads(
             balancesApi.get_balances(
-                session=self.session, 
                 fx_helper=self.fx_helper, 
                 groups_helper=self.groups_helper,
+                accounts_helper=self.accounts_helper,
+                transactions_helper=self.transactions_helper,
+                params_json='',
                 get_type='all'
             ).data
         )
         all_accounts_current_balances = json.loads(
-            accountsApi.get_account_current_balances(
-                session=self.session, 
+            self.accounts_helper.get_account_current_balances(
                 fx_helper=self.fx_helper, 
-                groups_helper=self.groups_helper
+                groups_helper=self.groups_helper,
+                transactions_helper=self.transactions_helper,
             ).data
         )
-        all_groups = json.loads(self.groups_helper.get_groups().data)
-        all_transactions = json.loads(transactionsApi.get_transactions(session=self.session).data)
+        all_groups = json.loads(self.groups_helper.get_groups_json().data)
+        all_transactions = json.loads(self.transactions_helper.get_transactions_json().data)
         return dict(itertools.chain(all_accounts.items()
                                     , all_balances.items()
                                     , all_accounts_current_balances.items()

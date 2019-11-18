@@ -97,7 +97,7 @@ def get_default_balances_json():
     }
     return params_json
 
-def get_balances(session, fx_helper, groups_helper, params_json='', get_type=''):
+def get_balances(fx_helper, groups_helper, accounts_helper, transactions_helper, params_json='', get_type=''):
     if params_json == '':
         params_json = get_default_balances_json()
 
@@ -105,16 +105,8 @@ def get_balances(session, fx_helper, groups_helper, params_json='', get_type='')
 
     accounts, groups, periods, currencies = get_summaries_params(params_json=params_json)
     
-    all_spendings = session.query(Transaction).with_entities(
-        Transaction.account
-        , Transaction.group
-        , Transaction.amount
-        , Transaction.date).all()
-    accounts_ccy = session.query(BankAccount).with_entities(
-        BankAccount.name
-        , BankAccount.currency).all()
-
-    account_ccies = {account.name: account.currency for account in accounts_ccy}
+    account_ccies = {account.name: account.currency for account in accounts_helper.get_accounts_list()}
+    all_spendings = transactions_helper.get_transactions_list()
 
     #balances is a dictionary with currencies as keys
     #balances[ccy][0]: accounts balances for ccy
@@ -144,10 +136,10 @@ def get_balances(session, fx_helper, groups_helper, params_json='', get_type='')
         balances[ccy][1]['Total'] = [DateFilteredSummary(0) for period in periods]
 
     for spending in all_spendings:
-        account = spending[0]
-        group = spending[1]
-        amount = spending[2]
-        transaction_dt = spending[3]
+        account = spending.account
+        group = spending.group
+        amount = spending.amount
+        transaction_dt = spending.date
         transaction_datetime = datetime.datetime(transaction_dt.year, transaction_dt.month, transaction_dt.day)
         parent_group = groups_helper.get_parent(group)
 

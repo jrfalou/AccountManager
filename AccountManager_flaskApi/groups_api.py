@@ -21,7 +21,10 @@ class CostGroupsHelper():
             print('ERROR', '<get_parent>', 'no parent for group', group)
             return ''
 
-    def get_groups(self):
+    def get_groups_list(self):
+        return self.groups_db.values()
+
+    def get_groups_json(self):
         return jsonify(groups= [g[1].serialize for g in self.groups_db.items()])
 
     def insert_groups(self, newItems):
