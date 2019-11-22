@@ -32,6 +32,16 @@ class Transaction(Base):
             'uniq_ref':self.uniq_ref,
         }
 
+    def to_datarow(self):
+        return [self.id, 
+            self.origin, 
+            self.account, 
+            self.description, 
+            self.amount, 
+            self.date, 
+            self.group, 
+            self.uniq_ref]
+
 #create the class CostGroup and extend it from the Base Class.
 class CostGroup(Base):
     __tablename__ = 'costgroup'

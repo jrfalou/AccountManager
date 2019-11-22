@@ -1,12 +1,12 @@
 import datetime
 from flask import jsonify
-
+import pandas as pd
 from database_setup import Transaction, BankAccount, CostGroup
 
 class DateFilteredSummary:
-    def __init__(self, start_balance):
-        self.credit = 0
-        self.debit = 0
+    def __init__(self, start_balance, credit=0, debit=0):
+        self.credit = credit
+        self.debit = debit
         self.start_balance = start_balance
 
     def __str__(self):
@@ -97,76 +97,90 @@ def get_default_balances_json():
     }
     return params_json
 
-def get_balances(fx_helper, groups_helper, accounts_helper, transactions_helper, params_json='', get_type=''):
+def get_balances(fx_helper
+                , groups_helper
+                , accounts_helper
+                , transactions_helper
+                , params_json=''
+                , get_type=''):
     if params_json == '':
         params_json = get_default_balances_json()
+    
+    #TMP
+    print(1, datetime.datetime.now())
 
     print('get_balances', get_type, params_json)
 
-    accounts, groups, periods, currencies = get_summaries_params(params_json=params_json)
-    
+    #TMP
+    print(2, datetime.datetime.now())
+
+    #1. get summary params
     account_ccies = {account.name: account.currency for account in accounts_helper.get_accounts_list()}
-    all_spendings = transactions_helper.get_transactions_list()
+    accounts, groups, periods, currencies = get_summaries_params(params_json=params_json)
+    if 'all' in accounts:
+        accounts_list = [account.name for account in accounts_helper.get_accounts_list()]
+    else:
+        accounts_list = list(accounts.keys())
+    if 'all' in groups:
+        groups = [group.name for group in groups_helper.get_groups_list()]
+    
+    #TMP
+    print(3, datetime.datetime.now())
+    
+    #2. get all transactions as a dataframe based on filtered accounts and groups
+    all_spendings_df = transactions_helper.transactions_df[(transactions_helper.transactions_df['account'].isin(accounts_list)) \
+                                                        & (transactions_helper.transactions_df['group'].isin(groups))]
 
-    #balances is a dictionary with currencies as keys
-    #balances[ccy][0]: accounts balances for ccy
-    #balances[ccy][1]: groups balances for ccy    
-    balances = {ccy: ({},{}) for ccy in currencies} 
+    #3 filter on periods
+    periods_df = [all_spendings_df[(all_spendings_df['date'] >= period[0]) & (all_spendings_df['date'] <= period[1])] for period in periods]
+            
+    # print(all_spendings_df.iloc[:10])
+    
+    #TMP
+    print(4, datetime.datetime.now())
+    
+    #balances is a dictionary with currencies as keys, this will help on the client end
+    #balances[ccy][0]: {accounts balances for ccy}
+    #balances[ccy][1]: {groups balances for ccy}    
+    balances = {ccy: 
+                    ({account: [] for account in (accounts_list + ['Total'])},
+                    {group: [] for group in (groups + ['Total'])}) 
+                for ccy in currencies}
 
-    all_accounts_mode = 'all' in accounts
-    all_groups_mode = 'all' in groups
-    for ccy in balances:
-        total_start_balance = 0
-        if not all_accounts_mode:
-            for account in accounts:
-                balances[ccy][0][account] = [DateFilteredSummary(accounts[account].start_balance) for period in periods]
-                start_dt = datetime.datetime(accounts[account].start_date.year, 
-                                            accounts[account].start_date.month, 
-                                            accounts[account].start_date.day)
-                start_balance_fx = 1 if ccy == account_ccies[account] \
-                                        else fx_helper.get_rate(account_ccies[account] + '/' + ccy, start_dt)
-                total_start_balance += accounts[account].start_balance * start_balance_fx
-        if not all_groups_mode:
-            for group in groups:
-                parent_group = groups_helper.get_parent(group)
-                if parent_group not in balances[ccy][1]:
-                    balances[ccy][1][parent_group] = [DateFilteredSummary(0) for period in periods]
-
-        balances[ccy][0]['Total'] = [DateFilteredSummary(total_start_balance) for period in periods]
-        balances[ccy][1]['Total'] = [DateFilteredSummary(0) for period in periods]
-
-    for spending in all_spendings:
-        account = spending.account
-        group = spending.group
-        amount = spending.amount
-        transaction_dt = spending.date
-        transaction_datetime = datetime.datetime(transaction_dt.year, transaction_dt.month, transaction_dt.day)
-        parent_group = groups_helper.get_parent(group)
-
-        if (not all_accounts_mode and account not in balances[currencies[0]][0]) or (not all_groups_mode and group not in balances[currencies[0]][1]):
-            continue
-        
+    #3. iterate on currencies and 
+    for ccy in currencies:
         period_i = 0
         for period in periods:
-            if transaction_dt >= period[0] and transaction_dt <= period[1]:
-                if account in accounts and not accounts[account].is_valid_date(transaction_dt):
-                    continue
-                for ccy in balances:
-                    if account not in balances[ccy][0]:
-                        balances[ccy][0][account] = [DateFilteredSummary(0) for period in periods]
-                    if group not in balances[ccy][1]:
-                        if parent_group not in balances[ccy][1]:
-                            balances[ccy][1][parent_group] = [DateFilteredSummary(0) for period in periods]
-                    amount_fx = amount * fx_helper.get_rate(account_ccies[account] + '/' + ccy, transaction_datetime)
-                    balances[ccy][0][account][period_i].credit -= (amount_fx if amount_fx < 0 else 0) 
-                    balances[ccy][0][account][period_i].debit -= (amount_fx if amount_fx > 0 else 0)
-                    balances[ccy][1][parent_group][period_i].credit -= (amount_fx if amount_fx < 0 else 0) 
-                    balances[ccy][1][parent_group][period_i].debit -= (amount_fx if amount_fx > 0 else 0)
-                    balances[ccy][0]['Total'][period_i].credit -= (amount_fx if amount_fx < 0 else 0) 
-                    balances[ccy][0]['Total'][period_i].debit -= (amount_fx if amount_fx > 0 else 0)
-                    balances[ccy][1]['Total'][period_i].credit -= (amount_fx if amount_fx < 0 else 0) 
-                    balances[ccy][1]['Total'][period_i].debit -= (amount_fx if amount_fx > 0 else 0)
-            period_i += 1
+            accounts_df = periods_df[period_i].groupby('account')['credit_' + ccy, 'debit_' + ccy].sum()
+            groups_df = periods_df[period_i].groupby('group')['credit_' + ccy, 'debit_' + ccy].sum()
+            for account in accounts_list:
+                if account in accounts_df.index:
+                    balances[ccy][0][account].append(DateFilteredSummary(
+                        0, 
+                        accounts_df.loc[account]['credit_' + ccy], 
+                        accounts_df.loc[account]['debit_' + ccy]))
+                else:
+                    balances[ccy][0][account].append(DateFilteredSummary(0, 0, 0))
+            for group in groups:
+                if group in groups_df.index:
+                    balances[ccy][1][group].append(DateFilteredSummary(
+                        0, 
+                        groups_df.loc[group]['credit_' + ccy], 
+                        groups_df.loc[group]['debit_' + ccy]))
+                else:
+                    balances[ccy][1][group].append(DateFilteredSummary(0, 0, 0))
+            balances[ccy][0]['Total'].append(DateFilteredSummary(
+                0, 
+                accounts_df['credit_' + ccy].sum(), 
+                accounts_df['debit_' + ccy].sum()))
+            balances[ccy][1]['Total'].append(DateFilteredSummary(
+                0, 
+                groups_df['credit_' + ccy].sum(), 
+                groups_df['debit_' + ccy].sum()))
+    # print(balances)
+    
+    #TMP
+    print(5, datetime.datetime.now())
                 
     all_balances = {
         ccy: {
@@ -174,8 +188,14 @@ def get_balances(fx_helper, groups_helper, accounts_helper, transactions_helper,
             'groups': [get_period_summaries(a, balances[ccy][1][a]) for a in get_sorted_elts_from_dict(balances[ccy][1])],
         } for ccy in balances
     }
+
+    #TMP
+    print(6, datetime.datetime.now())
     
     fx_helper.memory_to_db()
+
+    #TMP
+    print(7, datetime.datetime.now())
 
     if get_type == 'all':
         return jsonify(allBalances= all_balances)

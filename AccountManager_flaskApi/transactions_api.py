@@ -2,14 +2,46 @@ import datetime
 from flask import jsonify
 from sqlalchemy import desc
 from database_setup import Transaction
+import pandas as pd
 
 class TransactionsHelper:
-    def __init__(self, session):
+    def __init__(self, session, fx_helper, accounts_helper, supported_currencies):
         self.transactions_db = {}
         self.session = session
+        self.fx_helper = fx_helper
+        self.accounts_helper = accounts_helper
+        self.supported_currencies = supported_currencies
+        self.transactions_df = pd.DataFrame()
+        self.update_transactions_df_from_db()
+        # print(self.transactions_df.head())
         transactions = self.session.query(Transaction).all()
         for transaction in transactions:
             self.transactions_db[transaction.id] = transaction
+
+    def update_transactions_df_from_db(self):
+        self.transactions_df = pd.read_sql(self.session.query(Transaction).statement, self.session.bind)
+        self.compute_credit_debit_df(self.transactions_df)
+        
+    def update_transactions_df_from_list(self, new_transactions):
+        self.compute_credit_debit_df(new_transactions)
+        self.transactions_df.append(new_transactions)
+
+    def compute_credit_debit_df(self, df):
+        for ccy in self.supported_currencies:
+            df['credit_' + ccy] = df.apply(
+                lambda row: (-row['amount'] if row['amount'] < 0 else 0) * (1 if self.accounts_helper.get_account_ccy(row['account']) == ccy  
+                else self.fx_helper.get_rate(
+                    self.accounts_helper.get_account_ccy(row['account']) + '/' + ccy, 
+                    datetime.datetime(row['date'].year, row['date'].month, row['date'].day)))
+            , axis=1)
+            df['debit_' + ccy] = df.apply(
+                lambda row: (-row['amount'] if row['amount'] > 0 else 0) * (1 if self.accounts_helper.get_account_ccy(row['account']) == ccy  
+                else self.fx_helper.get_rate(
+                    self.accounts_helper.get_account_ccy(row['account']) + '/' + ccy, 
+                    datetime.datetime(row['date'].year, row['date'].month, row['date'].day)))
+            , axis=1)
+
+
 
     def get_transactions_list(self):
         return self.transactions_db.values()
@@ -24,7 +56,7 @@ class TransactionsHelper:
         return (max(self.transactions_db.keys()) if len(self.transactions_db) > 0 else 0) + 1
 
     def insert_transactions(self, newItems):
-        # insertedTransactions = []
+        insert_transactions = {}
         for newItem in newItems:
             transaction = None
             #try and find if already present, in that case, update the values
@@ -49,6 +81,11 @@ class TransactionsHelper:
                                     + '_' + str(newItem['amount']),
                 ) 
             self.transactions_db[transaction.id] = transaction
-            # insertedTransactions.append(transaction)
+            insert_transactions[transaction.id - 1] = transaction.to_datarow()
             self.session.add(transaction)
+        
+        insertedTransactions_df = pd.DataFrame.from_dict(insert_transactions,
+            orient='index', 
+            columns=self.transactions_df.columns)
+        self.update_transactions_df_from_list(insertedTransactions_df)
         self.session.commit()

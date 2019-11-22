@@ -20,7 +20,11 @@ if __name__ == '__main__':
     fx_helper = fxApi.FxHelper(session=session)
     groups_helper = groupsApi.CostGroupsHelper(session=session)
     accounts_helper = accountsApi.AccountsHelper(session=session)
-    transactions_helper = transactionsApi.TransactionsHelper(session=session)
+    transactions_helper = transactionsApi.TransactionsHelper(
+        session=session,
+        fx_helper=fx_helper,
+        accounts_helper=accounts_helper, 
+        supported_currencies=['EUR','GBP','USD'])
 
     flask_api = flaskApi.FlaskApi(
         debug_mode=True, 

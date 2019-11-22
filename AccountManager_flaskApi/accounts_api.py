@@ -21,6 +21,9 @@ class AccountsHelper:
         accounts = [(account[1].name, ) for account in self.accounts_db.items()]
         return str(accounts)
 
+    def get_account_ccy(self, account_name):
+        return self.accounts_db[account_name].currency
+        
     def get_accounts_list(self):
         return self.accounts_db.values()
 
