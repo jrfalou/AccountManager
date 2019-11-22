@@ -17,7 +17,7 @@ import 'ag-grid-community/dist/styles/ag-theme-balham.css';
 // import { MDBBtn } from 'mdbreact';
 
 //import temp
-import moment from 'moment';
+// import moment from 'moment';
 
 export default function ElementsGrid(props) {
     const [elementType] = React.useState(props.elementType);
@@ -46,18 +46,18 @@ export default function ElementsGrid(props) {
     };
 
     const onGridReady  = params => {
-        console.log('onGridReady',elementType,moment().format('HH:mm:ss.SSS'));
+        // console.log('onGridReady',elementType,moment().format('HH:mm:ss.SSS'));
         new Promise(resolve => {
             setTimeout(() => {
                 resolve();
-                console.log('onGridReady',elementType,moment().toLocaleString());
+                // console.log('onGridReady',elementType,moment().toLocaleString());
                 params.api.sizeColumnsToFit();
             }, 100
         );})
     };
 
     const onFirstDataRendered = params => {
-        console.log('onFirstDataRendered',elementType,moment().format('HH:mm:ss.SSS'));
+        // console.log('onFirstDataRendered',elementType,moment().format('HH:mm:ss.SSS'));
         resizeVisibleColumnsToContents(params);
     };
 
