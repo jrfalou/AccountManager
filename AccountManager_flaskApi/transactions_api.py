@@ -13,7 +13,7 @@ class TransactionsHelper:
         self.supported_currencies = supported_currencies
         self.transactions_df = pd.DataFrame()
         self.update_transactions_df_from_db()
-        # print(self.transactions_df.head())
+        # print(self.transactions_df[self.transactions_df['group']=='Rent'])
         transactions = self.session.query(Transaction).all()
         for transaction in transactions:
             self.transactions_db[transaction.id] = transaction
@@ -23,8 +23,8 @@ class TransactionsHelper:
         self.compute_credit_debit_df(self.transactions_df)
         
     def update_transactions_df_from_list(self, new_transactions):
-        self.compute_credit_debit_df(new_transactions)
-        self.transactions_df.append(new_transactions)
+        # self.compute_credit_debit_df(new_transactions)
+        self.transactions_df.update(new_transactions)
 
     def compute_credit_debit_df(self, df):
         for ccy in self.supported_currencies:
@@ -41,7 +41,16 @@ class TransactionsHelper:
                     datetime.datetime(row['date'].year, row['date'].month, row['date'].day)))
             , axis=1)
 
-
+    def complete_transaction_with_ccy(self, transaction):
+        transaction_list = transaction.to_datarow()
+        for ccy in self.supported_currencies:
+            fx_value = 1 if self.accounts_helper.get_account_ccy(transaction.account) == ccy \
+                else self.fx_helper.get_rate(
+                    self.accounts_helper.get_account_ccy(transaction.account) + '/' + ccy, 
+                    datetime.datetime(transaction.date.year, transaction.date.month, transaction.date.day))
+            transaction_list.append(-float(transaction.amount) * fx_value if float(transaction.amount) < 0 else 0)
+            transaction_list.append(-float(transaction.amount) * fx_value if float(transaction.amount) > 0 else 0)
+        return transaction_list
 
     def get_transactions_list(self):
         return self.transactions_db.values()
@@ -81,8 +90,8 @@ class TransactionsHelper:
                                     + '_' + str(newItem['amount']),
                 ) 
             self.transactions_db[transaction.id] = transaction
-            insert_transactions[transaction.id - 1] = transaction.to_datarow()
             self.session.add(transaction)
+            insert_transactions[transaction.id-1] = self.complete_transaction_with_ccy(transaction)
         
         insertedTransactions_df = pd.DataFrame.from_dict(insert_transactions,
             orient='index', 

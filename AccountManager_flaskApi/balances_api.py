@@ -133,9 +133,10 @@ def get_balances(fx_helper
 
     #3 filter on periods
     periods_df = [all_spendings_df[(all_spendings_df['date'] >= period[0]) & (all_spendings_df['date'] <= period[1])] for period in periods]
-            
-    # print(all_spendings_df.iloc[:10])
-    
+  
+    # print(all_spendings_df[all_spendings_df['group']=='Rent'])
+    # print(periods_df[0][periods_df[0]['group']=='Rent'])
+
     #TMP
     print(4, datetime.datetime.now())
     
@@ -177,6 +178,9 @@ def get_balances(fx_helper
                 0, 
                 groups_df['credit_' + ccy].sum(), 
                 groups_df['debit_' + ccy].sum()))
+
+            period_i += 1
+            # print(groups_df)
     # print(balances)
     
     #TMP
