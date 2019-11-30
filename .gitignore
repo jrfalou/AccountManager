@@ -2,3 +2,4 @@
 account-manager-react/node_modules
 account-manager-react/public
 *.pyc
+*.db

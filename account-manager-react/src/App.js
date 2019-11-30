@@ -7,11 +7,10 @@ import { Paper, Grid, AppBar, Tabs, Tab } from '@material-ui/core'
 //import my components
 import TransactionsGrid from './components/TransactionsGrid'
 import TransactionsSummary from './components/TransactionsSummary'
-import AccountsGrid from './components/AccountsGrid'
-import GroupsGrid from './components/GroupsGrid'
+// import AccountsGrid from './components/AccountsGrid'
+// import GroupsGrid from './components/GroupsGrid'
 import TabPanel from './components/TabPanel'
 
-//import temp
 import moment from 'moment';
 
 class App extends Component {
@@ -21,10 +20,13 @@ class App extends Component {
       mainCcy:'GBP',
       dbTransactions:[],
       allTransactions:[],
+      editedTransactionIds:[],
       dbGroups:[],
       allGroups:[],
+      editedGroupIds:[],
       dbAccounts:[],
       allAccounts:[],
+      editedAccountIds:[],
       allBalances:{'GBP': {'accounts': [], 'groups': [],}},
       currentBalances:{'GBP': {'accounts': [], 'groups': [],}},
       filteredBalances:{'GBP': {'accounts': [], 'groups': [],}},
@@ -55,6 +57,18 @@ class App extends Component {
     return allElements;
   }
 
+  getEditedIds = (eltType) => {
+    var editedIds = [];
+    if (eltType ==='transactions'){
+      editedIds = this.state.editedTransactionIds;
+    }else if (eltType ==='accounts'){
+      editedIds = this.state.editedAccountIds;
+    }else if (eltType ==='groups'){
+      editedIds = this.state.editedGroupIds;
+    }
+    return editedIds;
+  }
+
   //#region fetch from/to flask distant Api
   doFetchAll(){
     this.doFetch('all_db');
@@ -79,11 +93,14 @@ class App extends Component {
     .then(
       (result) => {
         if (fetchType === 'transactions'){
-          this.setState({ dbTransactions: result[fetchType], allTransactions: result[fetchType] });
+          this.setState({ dbTransactions: result[fetchType], allTransactions: result[fetchType],
+            editedTransactionIds: [] });
         }else if(fetchType === 'groups'){
-          this.setState({ dbGroups: result[fetchType], allGroups: result[fetchType] });
+          this.setState({ dbGroups: result[fetchType], allGroups: result[fetchType],
+          editedAccountIds: [] });
         }else if(fetchType === 'accounts'){
-          this.setState({ dbAccounts: result[fetchType], allAccounts: result[fetchType] });
+          this.setState({ dbAccounts: result[fetchType], allAccounts: result[fetchType],
+          editedAccountIds: [] });
         }else if(fetchType === 'balances/all'){
           this.setState({ allBalances: result['allBalances'] });
         }else if(fetchType === 'balances/current'){
@@ -93,11 +110,14 @@ class App extends Component {
         }else if(fetchType === 'all_db'){
           this.setState({ 
             dbTransactions: result['transactions'], 
-            allTransactions: result['transactions'], 
+            allTransactions: result['transactions'],
+            editedTransactionIds: [], 
             dbGroups: result['groups'], 
             allGroups: result['groups'],
+            editedGroupIds: [],
             dbAccounts: result['accounts'], 
             allAccounts: result['accounts'],
+            editedAccountIds: [],
             allBalances: result['allBalances'],
             currentBalances: result['currentBalances'],
           }, this.getFilteredBalances);
@@ -132,10 +152,13 @@ class App extends Component {
         this.setState({
           dbTransactions: result['transactions'] ? result['transactions'] : this.state.dbTransactions,
           allTransactions: result['transactions'] ? result['transactions'] : this.state.allTransactions,
+          editedTransactionIds: result['transactions'] ? [] : this.state.editedTransactionIds,
           dbGroups: result['groups'] ? result['groups'] : this.state.dbGroups,
           allGroups: result['groups'] ? result['groups'] : this.state.allGroups,
+          editedGroupIds: result['groups'] ? [] : this.state.editedGroupIds,
           dbAccounts: result['accounts'] ? result['accounts'] : this.state.dbAccounts,
           allAccounts: result['accounts'] ? result['accounts'] : this.state.allAccounts,
+          editedAccountIds: result['accounts'] ? [] : this.state.editedAccountIds,
           allBalances: result['allBalances'] ? result['allBalances'] : this.state.allBalances,
           currentBalances: result['currentBalances'] ? result['currentBalances'] : this.state.currentBalances,
           filteredBalances: result['filteredBalances'] ? result['filteredBalances'] : this.state.filteredBalances,
@@ -148,35 +171,41 @@ class App extends Component {
   }
   //#endregion
 
-  //#region elementsGrid props functions
-  getEditedCount = (eltType) => {
-    var editedElements = this.getAllList(eltType).filter(elt => {
-        return (elt.edited === true);
-    });
-    return editedElements.length;
-  }
-
-  getAllCount = (eltType) => {
-    return this.getAllList(eltType).length;
-  }
-  
+  //#region elementsGrid props functions 
   updateDbElements = (eltType) => {
     var editedElements = this.getAllList(eltType).filter(elt => {
       return (elt.edited === true);
     });
     this.doPost(eltType, editedElements);
   }
+  
+  deleteDbElements = (eltType, rows) => {
+    if (rows.length){
+      this.doPost(eltType + '/delete', rows);
+    }
+  }
 
   onGridCellChanged = (eltType, cellValueChanged) => {
+    if (cellValueChanged.oldValue === cellValueChanged.newValue){
+      return;
+    }else{
+      console.log('onGridCellChanged',cellValueChanged.oldValue,cellValueChanged.newValue,
+        typeof cellValueChanged.oldValue, typeof cellValueChanged.newValue)
+    }
+    
     var editedElements = this.getAllList(eltType).filter(elt => {
       return (elt.id === cellValueChanged.data.id);
     });
+    var editedIds = this.state.editedTransactionIds;
     editedElements.map(elt => {
-      Object.keys(elt).forEach(key => {
-        elt[key] = cellValueChanged.data[key];
-      });
       elt.edited = true;
+      if (editedIds.indexOf(elt.id) < 0){
+        editedIds.push(elt.id);
+      }
       return elt;
+    });
+    this.setState({
+      editedTransactionIds: editedIds
     });
   }
   //#endregion
@@ -185,17 +214,22 @@ class App extends Component {
   onSaveNewTransactions = (newTransactions) => {
     var maxId = Math.max.apply(Math, this.state.allTransactions.map(trans => { return trans.id; }));
     var nextId = maxId + 1;
+    var newIds = [];
     var newTransactionsComplete = newTransactions.map(
       newTrans => {
         delete newTrans.tableData;
         var complement = { origin:'Manual', id:nextId, edited:true };
+        newIds.push(nextId);
         nextId = nextId + 1;
         newTrans = Object.assign(newTrans, complement);
         return newTrans;
       }
     );
     var allTransactionsNew = this.state.allTransactions.concat(newTransactionsComplete);
-    this.setState({allTransactions: allTransactionsNew});  
+    this.setState({
+      allTransactions: allTransactionsNew, 
+      editedTransactionIds: this.state.editedTransactionIds.concat(newIds)
+    });  
   }
 
   onRefreshFromFiles = () => {
@@ -217,11 +251,7 @@ class App extends Component {
           end_date: moment(endDt2).format('YYYY-MM-DD'),
         },
       ],
-    }, this.getFilteredBalances
-  );
-    // setTimeout(function() {
-    //   this.getFilteredBalances();
-    // }.bind(this), 300);
+    }, this.getFilteredBalances);
   }
   //#endregion
 
@@ -261,6 +291,17 @@ class App extends Component {
   }
   //#endregion
 
+  //#region bootstrap table
+  onAddTransaction = row => {
+    var maxId = Math.max.apply(Math, this.state.allTransactions.map(trans => { return trans.id; }));
+    var nextId = maxId + 1;
+    row['id']=nextId;
+    var allTransactionsNew = this.state.allTransactions.concat(row);
+    this.setState({
+      allTransactions: allTransactionsNew, 
+      editedTransactionIds: this.state.editedTransactionIds.concat(nextId),
+    });
+  }
   //#region tabs functions
   a11yProps = index => {
     return {
@@ -305,16 +346,18 @@ class App extends Component {
                 <TransactionsGrid 
                   elementType='transactions'
                   //AgGrid props
-                  allElements={this.state.allTransactions}
+                  transactions={this.state.allTransactions}
                   onEditedCell={this.onGridCellChanged}
+                  accounts={this.state.allAccounts}
+                  groups={this.state.allGroups}
                   //Menu props
                   onRefreshFromFiles={this.onRefreshFromFiles}
                   //Modal props
-                  onSaveNewElements={this.onSaveNewTransactions}
+                  onAddTransaction={this.onAddTransaction}
                   //Chips props
-                  getAllElementsCount={this.getAllCount}
-                  getEditedElementsCount={this.getEditedCount}
-                  updateDbElements={this.updateDbElements}>
+                  editedTransactionIds={this.state.editedTransactionIds}
+                  updateDbElements={this.updateDbElements}
+                  deleteDbElements={this.deleteDbElements}>
                 </TransactionsGrid>
               </Grid>
               <Grid item xs={6}>
@@ -329,13 +372,13 @@ class App extends Component {
           </Paper>
         </TabPanel>
         <TabPanel value={this.state.selectedTab} index={1}>
-          PUT ANALYSIS HERE
-        </TabPanel>
+        PUT ANALYSIS HERE
+       </TabPanel>
         <TabPanel value={this.state.selectedTab} index={2}>
           <Paper>
             <Grid container spacing={2} alignItems={'flex-start'}>
               <Grid item xs={9}>
-                <AccountsGrid 
+                {/* <AccountsGrid 
                   elementType='accounts'
                   //AgGrid props
                   allElements={this.state.allAccounts}
@@ -346,10 +389,10 @@ class App extends Component {
                   getAllElementsCount={this.getAllCount}
                   getEditedElementsCount={this.getEditedCount}
                   updateDbElements={this.updateDbElements}>
-                </AccountsGrid>
+                </AccountsGrid> */}
               </Grid>
               <Grid item xs={3}>
-                <GroupsGrid 
+                {/* <GroupsGrid 
                   elementType='groups'
                   //AgGrid props
                   allElements={this.state.allGroups}
@@ -360,7 +403,7 @@ class App extends Component {
                   getAllElementsCount={this.getAllCount}
                   getEditedElementsCount={this.getEditedCount}
                   updateDbElements={this.updateDbElements}>
-                </GroupsGrid>
+                </GroupsGrid> */}
               </Grid>
             </Grid>
           </Paper>

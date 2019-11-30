@@ -16,45 +16,58 @@ DBSession = sessionmaker(bind=engine)
 session = DBSession()
 
 #import transactions from Amex csv file
-dateparse = lambda x: pandas.datetime.strptime(x, '%d/%m/%Y')
-df = pandas.read_csv(
-    'C:/Users/J/Downloads/ofx.csv', 
-    names=['date','amount','description','process_date',''],
-    parse_dates = ['date'],
-    date_parser = dateparse,
-    index_col = 1)
-# print(df.iloc[1:30,0])
-rowId = 1
-for index, row in df.iterrows():
-    # if (rowId > 5):
-    #     break
-    transaction = Transaction(
-        id = rowId,
-        account = 'Amex',
-        description = row['description'],
-        amount = row['amount'],
-        date = row['date'],
-        group = 'nogroup',
-        origin = 'db',
-    )
-    rowId += 1
-    session.add(transaction)
+# dateparse = lambda x: pandas.datetime.strptime(x, '%d/%m/%Y')
+# df = pandas.read_csv(
+#     'C:/Users/J/OneDrive/Account_Manager_JS/Amex/ofx.csv', 
+#     names=['date','amount','description','process_date',''],
+#     parse_dates = ['date'],
+#     date_parser = dateparse,
+#     index_col = 1)
+# # print(df.iloc[1:30,0])
+# rowId = 1
+# for index, row in df.iterrows():
+#     # if (rowId > 5):
+#     #     break
+#     transaction = Transaction(
+#         id = rowId,
+#         account = 'Amex',
+#         description = row['description'],
+#         amount = row['amount'],
+#         date = row['date'],
+#         group = 'nogroup',
+#         origin = 'db',
+#     )
+#     rowId += 1
+#     session.add(transaction)
 # session.commit()
 
-account = BankAccount(
-    id = 1,
-    name = 'Santander',
-    balance = 500,
-    currency = 'GBP',
-)
+# account = BankAccount(
+#     id = 1,
+#     name = 'Santander',
+#     balance = 500,
+#     currency = 'GBP',
+#     dataOrigin = 'file',
+#     dataPath = 'C:/Users/J/OneDrive/Account_Manager_JS/Amex/',
+# )
 # session.add(account)
-account1 = BankAccount(
-    id = 2,
-    name = 'Revolut_EUR',
-    balance = 250,
-    currency = 'EUR',
-)
+# account1 = BankAccount(
+#     id = 2,
+#     name = 'Revolut_EUR',
+#     balance = 250,
+#     currency = 'EUR',
+#     dataOrigin = 'manual',
+#     dataPath = '', #C:/Users/J/OneDrive/Account_Manager_JS/Revolut_EUR/',
+# )
 # session.add(account1)
+# account2 = BankAccount(
+#     id = 3,
+#     name = 'Revolut_GBP',
+#     balance = 300,
+#     currency = 'GBP',
+#     dataOrigin = 'file',
+#     dataPath = 'C:/Users/J/OneDrive/Account_Manager_JS/Revolut_GBP/',
+# )
+# session.add(account2)
 # session.commit()
 
 group1 = CostGroup(
@@ -82,4 +95,4 @@ group2 = CostGroup(
 #delete entry
 # transactionsToDelete = session.query(Transaction).delete()
 # session.delete(transactionsToDelete)
-session.commit()
+# session.commit()

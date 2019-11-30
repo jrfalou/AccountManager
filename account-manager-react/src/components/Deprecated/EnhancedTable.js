@@ -17,11 +17,12 @@ import IconButton from '@material-ui/core/IconButton';
 import Tooltip from '@material-ui/core/Tooltip';
 // import FormControlLabel from '@material-ui/core/FormControlLabel';
 // import Switch from '@material-ui/core/Switch';
-import DeleteIcon from '@material-ui/icons/Delete';
+// import DeleteIcon from '@material-ui/icons/Delete';
+import EditIcon from '@material-ui/icons/Edit';
 import FilterListIcon from '@material-ui/icons/FilterList';
-// import moment from 'moment';
+import moment from 'moment';
 
-//Row sorting start 
+//#region Row sorting start 
 //Single value comparison:
 function desc(a, b, orderBy) {
   if (b[orderBy] < a[orderBy]) {
@@ -52,9 +53,10 @@ function stableSort(array, cmp) {
 function getSorting(order, orderBy) {
   return order === 'desc' ? (a, b) => desc(a, b, orderBy) : (a, b) => -desc(a, b, orderBy);
 }
-//Sorting end
+//#endregion Sorting end
 
-//Sortable Table header start
+//#region EnhancedTableHead: Sortable Table header start
+//TODO: make header generic
 const headCells = [
   { id: 1, numeric: false, disablePadding: true, label: 'Date' },
   { id: 2, numeric: false, disablePadding: false, label: 'Origin' },
@@ -90,7 +92,8 @@ function EnhancedTableHead(props) {
             <TableSortLabel
               active={orderBy === headCell.label.toLowerCase()}
               direction={order}
-              onClick={createSortHandler(headCell.label.toLowerCase())}
+              onClick={orderBy === '' ? null : createSortHandler(headCell.label.toLowerCase())}
+              hideSortIcon={orderBy === ''}
             >
               {headCell.label}
               {orderBy === headCell.label.toLowerCase() ? (
@@ -109,15 +112,15 @@ function EnhancedTableHead(props) {
 EnhancedTableHead.propTypes = {
   classes: PropTypes.object.isRequired,
   numSelected: PropTypes.number.isRequired,
-  onRequestSort: PropTypes.func.isRequired,
+  onRequestSort: PropTypes.func, //.isRequired,
   onSelectAllClick: PropTypes.func.isRequired,
   order: PropTypes.oneOf(['asc', 'desc']).isRequired,
   orderBy: PropTypes.string.isRequired,
   rowCount: PropTypes.number.isRequired,
 };
-//Sortable Table header end
+//#endregion Sortable Table header end
 
-//Table ToolBar with delete & filter buttons + number of selected transactions
+//#region EnhancedTableToolbar: Table ToolBar with delete & filter buttons + number of selected transactions
 const useToolbarStyles = makeStyles(theme => ({
   root: {
     paddingLeft: theme.spacing(2),
@@ -157,7 +160,7 @@ const EnhancedTableToolbar = props => {
       <div className={classes.title}>
         {numSelected > 0 ? (
           <Typography color="inherit" variant="subtitle1">
-            {numSelected} selected
+            {numSelected} transactions selected
           </Typography>
         ) : (
           <Typography variant="h6" id="tableTitle">
@@ -168,10 +171,10 @@ const EnhancedTableToolbar = props => {
       <div className={classes.spacer} />
       <div className={classes.actions}>
         {numSelected > 0 ? (
-          <Tooltip title="Delete">
-            <IconButton aria-label="delete">
-              <DeleteIcon />
-              {/* TODO ADD DELETE ACTION*/}
+          <Tooltip title="Edit">
+            <IconButton aria-label="edit">
+              <EditIcon />
+              {/* TODO ADD EDIT ACTION*/}
             </IconButton>
           </Tooltip>
         ) : (
@@ -190,9 +193,9 @@ const EnhancedTableToolbar = props => {
 EnhancedTableToolbar.propTypes = {
   numSelected: PropTypes.number.isRequired,
 };
-//Table ToolBar End
+//#endregion EnhancedTableToolbar: Table ToolBar End
 
-//Table content start
+//#region EnhancedTable: Table content start
 const useStyles = makeStyles(theme => ({
 //   root: {
 //     width: '100%',
@@ -234,11 +237,11 @@ const useStyles = makeStyles(theme => ({
 export default function EnhancedTable(props) {
   const classes = useStyles();
   const [order, setOrder] = React.useState('desc');
-  const [orderBy, setOrderBy] = React.useState('amount');
+  const [orderBy, setOrderBy] = React.useState(props.orderBy);
   const [selected, setSelected] = React.useState([]);
   
   const handleRequestSort = (event, property) => {
-    console.log('property',property,'orderBy',orderBy,'order',order);
+    //console.log('property',property,'orderBy',orderBy,'order',order);
     const isDesc = orderBy === property && order === 'desc';
     setOrder(isDesc ? 'asc' : 'desc');
     setOrderBy(property);
@@ -273,9 +276,6 @@ export default function EnhancedTable(props) {
     setSelected(newSelected);
   };
 
-//   const toDt = dtStr => {const dt = Date(dtStr); return dt;}
-//   const toDt = dtStr => {return moment(dtStr, 'YYYY-MM-DD');}
-//   const toDt = dtStr => {return dtStr;}
   const isSelected = id => selected.indexOf(id) !== -1;
 
   return (
@@ -295,11 +295,12 @@ export default function EnhancedTable(props) {
               order={order}
               orderBy={orderBy}
               onSelectAllClick={handleSelectAllClick}
-              onRequestSort={handleRequestSort}
+              onRequestSort={orderBy === '' ? null : handleRequestSort}
               rowCount={props.transactions.length}
             />
             <TableBody>
-              {stableSort(props.transactions, getSorting(order, orderBy))
+              {(orderBy === '' ? props.transactions 
+                                    : stableSort(props.transactions, getSorting(order, orderBy)))
                 .map((row, index) => {
                   const isItemSelected = isSelected(row.id);
                   const labelId = `enhanced-table-checkbox-${index}`;
@@ -322,8 +323,8 @@ export default function EnhancedTable(props) {
                         />
                       </TableCell>
                       <TableCell component="th" id={labelId} scope="row" padding="none">
-                        {/* {moment(row.date)} */}
-                        {row.date}
+                        {moment(row.date).format('DD/MM/YY')}
+                        {/* {row.date} */}
                       </TableCell>
                       <TableCell align="right">{row.origin}</TableCell>
                       <TableCell align="right">{row.description}</TableCell>
@@ -339,3 +340,4 @@ export default function EnhancedTable(props) {
     // </div>
   );
 }
+//#endregion EnhancedTable

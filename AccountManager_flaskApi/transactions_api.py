@@ -98,3 +98,12 @@ class TransactionsHelper:
             columns=self.transactions_df.columns)
         self.update_transactions_df_from_list(insertedTransactions_df)
         self.session.commit()
+
+    def delete_transactions(self, delItems):
+        itemIds = [delItem['id'] for delItem in delItems]
+        self.session.query(Transaction).filter(Transaction.id.in_(itemIds)).delete(synchronize_session=False)
+        self.session.commit()
+
+        for itemId in itemIds:
+            self.transactions_db.pop(itemId, None)
+        self.transactions_df = self.transactions_df[~self.transactions_df['id'].isin(itemIds)]

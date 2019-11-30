@@ -1,10 +1,10 @@
 import React from 'react'
 
-import { Paper } from '@material-ui/core'
+import { Paper, Chip, Avatar } from '@material-ui/core'
 import { makeStyles } from '@material-ui/core/styles'
 
 //import from my components
-import ModalPage from './AddElementModal'
+import ModalPage from '../AddElementModal'
 
 import {BootstrapTable, TableHeaderColumn} from 'react-bootstrap-table'
 import { MDBBtn } from 'mdbreact'
@@ -14,13 +14,16 @@ import AddCircleOutlineOutlinedIcon from '@material-ui/icons/AddCircleOutlineOut
 // import moment from 'moment';
 
 export default function MyBootStrapTable (props) {
-    // const [elementType] = React.useState(props.elementType);
+    const [elementType] = React.useState(props.elementType);
     const [newElementsModal, setNewElementsModal] = React.useState(props.newElementsModal);
-    // const [isEditedRows, setIsEditedRows] = React.useState(false);
-
+    const [elements, setElements] = React.useState(props.elements);
+    const [editedElementIds, setEditedElementIds] = React.useState(props.editedElementIds);
+    
     React.useEffect(() => {
         setNewElementsModal(props.newElementsModal);
-    }, [props.newElementsModal]);
+        setElements(props.elements);
+        setEditedElementIds(props.editedElementIds);
+    }, [props.newElementsModal, props.elements, props.editedElementIds]);
 
     const useStyles = makeStyles({
         tableHeader: {
@@ -37,16 +40,7 @@ export default function MyBootStrapTable (props) {
         },
     });
 
-    // const getEditedCount = () => {
-    //     var editedCount = props.getEditedElementsCount(elementType);
-    //     if (editedCount > 0 && !isEditedRows){
-    //         setIsEditedRows(true);
-    //     }else if (editedCount === 0 && isEditedRows){
-    //         setIsEditedRows(false);
-    //     } 
-    //     return editedCount;
-    // }
-
+    const updateDbElements = (eltType) => props.updateDbElements(eltType);
     const onInsertToggle = () => props.onInsertToggle();
 
     const createCustomToolBar = props => {
@@ -62,25 +56,26 @@ export default function MyBootStrapTable (props) {
                 <AddCircleOutlineOutlinedIcon />
                 Add
             </MDBBtn>
+            {
+                editedElementIds.length ? 
+                    <Chip
+                        avatar={<Avatar>E</Avatar>}
+                        label={'EDITED (' + editedElementIds.length + '/' + elements.length + ')'}
+                        clickable
+                        onClick= { () => { updateDbElements(elementType); } }
+                        color="secondary"
+                    />
+                :
+                <Chip
+                    avatar={<Avatar>T</Avatar>}
+                    label={'TOTAL (' + elements.length + ')'}
+                    color="primary"
+                />
+            }
             <div style = {{marginLeft:'4px'}}>
                 { props.components.searchPanel }
             </div>
         </div>
-    //     <Chip
-    //     avatar={<Avatar>T</Avatar>}
-    //     label={'TOTAL  (' + props.getAllElementsCount(elementType) + ')'}
-    //     //clickable should not be clickable
-    //     //onClick={handleTotalClick}
-    //     color="primary"
-    // />
-    // <Chip
-    //     avatar={<Avatar>E</Avatar>}
-    //     label={'EDITED (' + getEditedCount() + ')'}
-    //     clickable
-    //     onClick= { () => { props.updateDbElements(elementType); } } //{handleEditedClick}
-    //     color= {isEditedRows ? "secondary" : "primary"}
-    // />
-    
         );
     }
     // const selectRow = {
@@ -94,15 +89,17 @@ export default function MyBootStrapTable (props) {
         defaultSortOrder: 'desc',  // default sort order
         sortIndicator: true,
         // page: 0,  // which page you want to show as default
-        sizePerPageList: [ {
-                text: '25', value: 15
-            }, {
-                text: '50', value: 10
-            },
-        ], // you can change the dropdown list for size per page
-        sizePerPage: 15,  // which size per page you want to locate as default
-        // pageStartIndex: 0, // where to start counting the pages
-        paginationSize: 3,  // the pagination bar size
+        // sizePerPageList: [ {
+        //         text: '25', value: 25
+        //     }, {
+        //         text: '50', value: 50
+        //     },
+        // ], // you can change the dropdown list for size per page
+        // sizePerPage: 25,  // which size per page you want to locate as default
+        // // pageStartIndex: 0, // where to start counting the pages
+        // paginationSize: 5,  // the pagination bar size
+        // alwaysShowAllBtns: true, // Always show next and previous button
+        // withFirstAndLast: false, //> Hide the going to First and Last page button
     };
     
     const classes = useStyles();
@@ -117,7 +114,7 @@ export default function MyBootStrapTable (props) {
                 onSave={props.onSaveNewElement}
                 onToggle={props.onInsertToggle}>
             </ModalPage>
-            <BootstrapTable data={ props.elements }
+            <BootstrapTable data={ elements }
                 options={ options }
                 // selectRow={ selectRow }
                 // deleteRow

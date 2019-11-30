@@ -11,6 +11,8 @@ import 'react-bootstrap-table/dist/react-bootstrap-table-all.min.css';
 // import 'react-bootstrap-table2-paginator/dist/react-bootstrap-table2-paginator.min.css';
 // import 'react-bootstrap-table2-toolkit/dist/react-bootstrap-table2-toolkit.min.css';
 
+import 'react-confirm-alert/src/react-confirm-alert.css'
+
 import App from './App';
 import * as serviceWorker from './serviceWorker';
 

@@ -163,7 +163,8 @@ export default function TransactionsTable(props) {
                 elementType='transactions'
                 //Header
                 //BootstrapTable
-                elements={props.elements}
+                elements={props.transactions}
+                editedElementIds={props.editedTransactionIds}
                 columnDefs={columnDefs}
                 //Modal
                 onInsertToggle={onInsertToggle}
@@ -171,8 +172,6 @@ export default function TransactionsTable(props) {
                 onSaveNewElement={props.onSaveNewElement}
                 getModalRow={getModalRow}
                 //Chips props
-                getAllElementsCount={props.getAllElementsCount}
-                getEditedElementsCount={props.getEditedElementsCount}
                 updateDbElements={props.updateDbElements}>
             </MyBootStrapTable>
         );

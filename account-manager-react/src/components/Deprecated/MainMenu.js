@@ -20,13 +20,15 @@ export default function MainMenu(props) {
 
   const handleMenuItemClick = (event, index, onClick) => {
     // console.log('handleMenuItemClickStart', 'selectedOption:', options[selectedIndex]);
+    console.log(event);
     setSelectedIndex(index);
     setAnchorEl(null);
-    if (onClick === 'onInsertToggle'){
-      props.onInsertToggle();
-    }else if (onClick === 'onRefreshFromFiles'){
-      props.onRefreshFromFiles();
-    }
+    // if (onClick === 'onInsertToggle'){
+    //   props.onInsertToggle();
+    // }else if (onClick === 'onRefreshFromFiles'){
+    //   props.onRefreshFromFiles();
+    // }
+    onClick(event, index);
     // console.log('handleMenuItemClickEnd', 'selectedOption:', options[selectedIndex]);
   };
 

@@ -1,12 +1,19 @@
 import React from 'react';
 
+import { confirmAlert } from 'react-confirm-alert';
+
 //import from material-ui
 // import { makeStyles } from '@material-ui/core/styles';
-// import Grid from '@material-ui/core/Grid';
-import { Paper, Chip, Avatar } from '@material-ui/core';
+import Grid from '@material-ui/core/Grid';
+import { Paper, Chip, Avatar, Box } from '@material-ui/core';
+
+// import { makeStyles } from '@material-ui/core/styles';
 
 //import from my components
-import ModalPage from './NewElementsModal'
+import ModalPage from './AddElementModal'
+import {NumberCellRenderer} from './GridRenderers'
+import {NumberCellEditor} from './GridEditors'
+import MyMenu from './MyMenu'
 
 //import from AgGrid
 import { AgGridReact } from 'ag-grid-react';
@@ -22,128 +29,188 @@ import 'ag-grid-community/dist/styles/ag-theme-balham.css';
 export default function ElementsGrid(props) {
     const [elementType] = React.useState(props.elementType);
     const [newElementsModal, setNewElementsModal] = React.useState(props.newElementsModal);
-    const [columnDefs] = React.useState(props.columnDefs);
-    const [isEditedRows, setIsEditedRows] = React.useState(false);
+    const [gridOptionsApi, setGridOptionsApi] = React.useState();
+    const [gridColumnsApi, setGridColumnsApi] = React.useState();
+    const [selectedRows, setSelectedRows] = React.useState([]);
+    
+    //selected menu
+    const [anchorEl, setAnchorEl] = React.useState(null);
 
     React.useEffect(() => {
         setNewElementsModal(props.newElementsModal);
-    }, [props.newElementsModal]);
-
-    const resizeVisibleColumnsToContents = params => {
-        new Promise(resolve => {
-            setTimeout(() => {
-                resolve();
-                var visibleCols = []
-                columnDefs.map(col => {
-                    if (col.type !== 'hiddenColumn'){
-                        visibleCols.push(col.field);
-                    }
-                    return col.field;
-                })
-                params.columnApi.autoSizeColumns(visibleCols);
-            }, 300
-        );})
-    };
+        if (gridOptionsApi){
+            gridOptionsApi.setQuickFilter(props.quickSearchValue);
+            gridOptionsApi.setColumnDefs(props.columnDefs);
+        }
+        if (gridColumnsApi){
+            var visibleCols = [];
+            gridColumnsApi.getAllColumns().map(col => {
+                if (col['visible']){
+                    visibleCols.push(col['colId']);
+                }
+                return null;
+            })
+            gridColumnsApi.autoSizeColumns(visibleCols);
+        }
+    }, [props.newElementsModal, props.quickSearchValue, props.columnDefs, gridOptionsApi, gridColumnsApi]);
 
     const onGridReady  = params => {
-        // console.log('onGridReady',elementType,moment().format('HH:mm:ss.SSS'));
-        new Promise(resolve => {
-            setTimeout(() => {
-                resolve();
-                // console.log('onGridReady',elementType,moment().toLocaleString());
-                params.api.sizeColumnsToFit();
-            }, 100
-        );})
+        setGridOptionsApi(params.api);
+        setGridColumnsApi(params.columnApi);
     };
 
-    const onFirstDataRendered = params => {
-        // console.log('onFirstDataRendered',elementType,moment().format('HH:mm:ss.SSS'));
-        resizeVisibleColumnsToContents(params);
+    const onSelectionChanged = params => {
+        setSelectedRows(params.api.getSelectedRows());
     };
 
-    // const onModelUpdated = params => {
-    //     console.log('onModelUpdated',elementType,moment().format('HH:mm:ss.SSS'));
-    //     // resizeVisibleColumnsToContents(params);
-    // };
+    const confirmDeletion = () => {
+        var deletableRows = props.getDeletableRows(selectedRows);
+        if (deletableRows.length === 0){
+            confirmAlert({
+                title: '', //No deletable ' + elementType + ' selected',
+                message: 'No deletable ' + elementType + ' selected',
+                buttons: [
+                    {
+                        label: 'Cancel',
+                        onClick: null //() => alert('Click No')
+                    }
+                ]
+            });
+        }else{
+            confirmAlert({
+                title: '', //Confirm deletion',
+                message: 'You\'re going to delete ' 
+                    + deletableRows.length + ' out of the ' + selectedRows.length + ' ' + elementType,
+                buttons: [
+                    {
+                        label: 'Delete',
+                        onClick: () => props.deleteDbElements(elementType, deletableRows),
+                    },
+                    {
+                        label: 'Cancel',
+                        onClick: null //() => alert('Click No')
+                    }
+                ]
+            });
+        }
+    };
 
-    // const onColumnVisible = params => {
-    //     console.log('onColumnVisible',elementType,moment().format('HH:mm:ss.SSS'));
-    //     // resizeVisibleColumnsToContents(params);
-    // };
+    const gridOptions = {
+        rowSelection: 'multiple',
+        paginationAutoPageSize:true,
+        pagination: true,
+        columnDefs: props.columnDefs,
+        multiSortKey: 'ctrl',
 
-    // const onInsertToggle = () => {
-    //     setNewElementsModal(!newElementsModal);
-    // }
+        frameworkComponents: {
+            'numberCellRenderer': NumberCellRenderer,
+            'numberCellEditor': NumberCellEditor,
+        },
 
-    const getEditedCount = () => {
-        var editedCount = props.getEditedElementsCount(elementType);
-        if (editedCount > 0 && !isEditedRows){
-            setIsEditedRows(true);
-        }else if (editedCount === 0 && isEditedRows){
-            setIsEditedRows(false);
-        } 
-        return editedCount;
-    }
-
-    //#region gridOptions
-    const gridOptions = () => {
-        return {
-            rowSelection: 'multiple',
-            paginationAutoPageSize:true,
-            pagination: true,
-            columnDefs: columnDefs,
-
-            columnTypes: {
-                'stringColumn': {
+        columnTypes: {
+            'stringColumn': {
                 sortable: true,  
                 editable: true, 
                 filter: true, 
                 resizable: true,
                 onCellValueChanged: ((eventCellChanged) => props.onEditedCell(elementType, eventCellChanged))
-                },
-                'floatColumn': {
-                sortable: true,  
-                editable: true, 
-                filter: true, 
-                resizable: true,
-                onCellValueChanged: ((eventCellChanged) => props.onEditedCell(elementType, eventCellChanged))
-                },
-                'hiddenColumn': {hide: true},
-                // "dateColumn": {filter: 'agDateColumnFilter', filterParams: {comparator: myDateComparator}, suppressMenu:true}
             },
+            'floatColumn': {
+                sortable: true,  
+                editable: true, 
+                filter: true, 
+                resizable: true,
+                onCellValueChanged: ((eventCellChanged) => props.onEditedCell(elementType, eventCellChanged))
+            },
+            'hiddenColumn': {hide: true},
+            // "dateColumn": {filter: 'agDateColumnFilter', filterParams: {comparator: myDateComparator}, suppressMenu:true}
+        },
 
-            // events
-            onGridReady: onGridReady,
-            // onModelUpdated: onModelUpdated,
-            onFirstDataRendered: onFirstDataRendered,
-        };
+        // events
+        onGridReady: onGridReady,
+        onSelectionChanged: onSelectionChanged,
     }
-    //#endregion
 
+
+    // const useStyles = makeStyles({
+    //     chip: {
+    //         alignText: 'right',
+    //         // height: '10px',
+    //         // width: '50px',
+    //     },
+    //   });
+    //   const classes = useStyles();
+    
     return (
         <Paper>
             <div>
                 <Paper>
-                    {props.getHeaderClicker()}
-                    <Chip
-                        avatar={<Avatar>T</Avatar>}
-                        label={'TOTAL  (' + props.getAllElementsCount(elementType) + ')'}
-                        //clickable should not be clickable
-                        //onClick={handleTotalClick}
-                        color="primary"
-                    />
-                    <Chip
-                        avatar={<Avatar>E</Avatar>}
-                        label={'EDITED (' + getEditedCount() + ')'}
-                        clickable
-                        onClick= { () => { props.updateDbElements(elementType); } } //{handleEditedClick}
-                        color= {isEditedRows ? "secondary" : "primary"}
-                    />
+                    <Grid container>
+                        <Grid item xs={6}>
+                            {props.getHeaderClicker()}
+                        </Grid>
+                        <Grid item xs={6}>
+                            <Box 
+                                display="flex" 
+                                alignItems="flex-end"
+                                justifyContent="flex-end" 
+                                // flexDirection="row-reverse" 
+                                p={1} m={1} 
+                                bgcolor="background.paper"
+                                css={{ height: 100 }}>
+                            {
+                                (selectedRows.length) ? 
+                                    <MyMenu
+                                        menuContent={[
+                                        { index: 0, label: 'Delete selected', onClick: (event, index) => confirmDeletion() },
+                                        { index: 1, label: 'TODO', onClick: (event, index) => console.log('TODO') },
+                                        ]}
+                                        anchorEl={ anchorEl }
+                                        setAnchorEl={ setAnchorEl }
+                                        getMenuIcon={ () =>
+                                            <Chip
+                                                size='small'
+                                                avatar={<Avatar>S</Avatar>}
+                                                label={
+                                                    'SELECTED (' + selectedRows.length + ')'
+                                                }
+                                                clickable
+                                                onClick= { event => setAnchorEl(event.currentTarget) }
+                                                color="secondary"
+                                        /> }>
+                                    </MyMenu>
+                                : null
+                            }
+                            {
+                                (props.editedElementIds && props.editedElementIds.length) ? 
+                                    <Chip
+                                        size='small'
+                                        avatar={<Avatar>E</Avatar>}
+                                        label={
+                                            'EDITED (' + props.editedElementIds.length + 
+                                            '/' + props.allElements.length + ')'
+                                        }
+                                        clickable
+                                        onClick= { () => { props.updateDbElements(elementType); } }
+                                        color="secondary"
+                                    />
+                                :
+                                <Chip
+                                    size='small'
+                                    avatar={<Avatar>T</Avatar>}
+                                    label={'TOTAL (' + props.allElements.length + ')'}
+                                    color="primary"
+                                />
+                            }
+                            </Box>
+                        </Grid>
+                    </Grid>
                     <ModalPage 
                         modal={newElementsModal} 
                         title="Add Elements" 
-                        columns={props.getModalColumns()}
-                        onSave={props.onSaveNewElements}
+                        columnDefs={props.getModalColumns()}
+                        getModalRow={props.getModalRow}
+                        onSave={props.onSaveNewElement}
                         onToggle={props.onInsertToggle}>
                     </ModalPage>
                 </Paper>
@@ -155,7 +222,7 @@ export default function ElementsGrid(props) {
                 /*width: '600px'*/ }} 
             >
                 <AgGridReact
-                    gridOptions={gridOptions()}
+                    gridOptions={gridOptions}
                     rowData={props.allElements}>
                 </AgGridReact>
             </div>

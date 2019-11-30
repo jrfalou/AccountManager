@@ -39,6 +39,12 @@ class FlaskApi:
                 self.transactions_helper.insert_transactions(newItems=request.json)
                 return self.get_all_db()
 
+        @self.app.route('/transactions/delete', methods = ['POST'])
+        def transaction_delete_function():
+            if request.method == 'POST':
+                self.transactions_helper.delete_transactions(delItems=request.json)
+                return self.get_all_db()
+
         @self.app.route('/accounts', methods = ['GET', 'POST'])
         def account_function():
             if request.method == 'GET':
