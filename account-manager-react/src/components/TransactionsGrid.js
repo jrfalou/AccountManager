@@ -1,24 +1,24 @@
 import React from 'react';
 
-import TextField from '@material-ui/core/TextField';
-
-import { makeStyles } from '@material-ui/core/styles';
-
-import IconButton from '@material-ui/core/IconButton';
+//import from material-ui
+import { TextField, IconButton } from '@material-ui/core';
 import MoreVertIcon from '@material-ui/icons/MoreVert';
+
+//css styling
+import { makeStyles } from '@material-ui/core/styles';
 
 //import from my components
 import DataGrid from './MyDataGrid'
 import MyMenu from './MyMenu'
-// import MainMenu from './MainMenu'
 
+//import other
 import moment from 'moment'
 
 export default function TransactionsGrid(props) {
   //modal open status
   const [newElementsModal, setNewElementsModal] = React.useState(false);
   
-  //menu
+  //menu anchor
   const [anchorEl, setAnchorEl] = React.useState(null);
 
   //grid column definitions
@@ -36,19 +36,19 @@ export default function TransactionsGrid(props) {
 
   const useStyles = makeStyles({
     searchField: {
-        marginLeft: 10,
-        // height: '10px',
-        // width: '50px',
+      marginLeft: 10,
+      // height: '10px',
+      // width: '50px',
     },
   });
   const classes = useStyles();
 
   React.useEffect(() => {
     if (modalAccount === null && props.accounts.length){
-        setModalAccount(props.accounts[0].name);
+      setModalAccount(props.accounts[0].name);
     }
     if(modalGroup === null && props.groups.length){
-        setModalGroup(props.groups[0].name);
+      setModalGroup(props.groups[0].name);
     }
     setColumnDefs([
       { headerName: 'Date', field: 'date', type: 'stringColumn', checkboxSelection: true, sort: 'desc' },
@@ -80,7 +80,7 @@ export default function TransactionsGrid(props) {
 
   const getDeletableRows = selectedRows => {
     return selectedRows.filter(row => {
-      return (row.origin === 'Manual');
+      return (row.origin === 'Manual' && row.edited === false);
     });
   }
 
@@ -91,14 +91,14 @@ export default function TransactionsGrid(props) {
 
   const getModalRow = () => {
     return {
-        'date': modalDate,
-        'account': modalAccount,
-        'description': modalDesc,
-        'amount': parseFloat(modalAmount),
-        'group': modalGroup,
-        'origin': 'Manual',
-        'id': 0,
-        'edited': true,
+      'date': modalDate,
+      'account': modalAccount,
+      'description': modalDesc,
+      'amount': parseFloat(modalAmount),
+      'group': modalGroup,
+      'origin': 'Manual',
+      'id': 0,
+      'edited': true,
     }
   }
 
@@ -141,21 +141,21 @@ export default function TransactionsGrid(props) {
     return  (
       <div>
         <MyMenu
-              menuContent={[
-              { index: 0, label: 'Refresh from files', onClick: (event, index) => props.onRefreshFromFiles() },
-              { index: 1, label: 'Manual insert', onClick: (event, index) => onInsertToggle() },
-              ]}
-              anchorEl={ anchorEl }
-              setAnchorEl = { setAnchorEl }
-              getMenuIcon={ () => 
-                <IconButton
-                  aria-label="more"
-                  aria-controls="long-menu"
-                  aria-haspopup="true"
-                  onClick={ event => setAnchorEl(event.currentTarget) }
-                >
-                  <MoreVertIcon />
-                </IconButton>}>
+          menuContent={[
+          { index: 0, label: 'Refresh from files', onClick: (event, index) => props.onRefreshFromFiles() },
+          { index: 1, label: 'Manual insert', onClick: (event, index) => onInsertToggle() },
+          ]}
+          anchorEl={ anchorEl }
+          setAnchorEl = { setAnchorEl }
+          getMenuIcon={ () => 
+            <IconButton
+              aria-label="more"
+              aria-controls="long-menu"
+              aria-haspopup="true"
+              onClick={ event => setAnchorEl(event.currentTarget) }
+            >
+              <MoreVertIcon />
+            </IconButton>}>
         </MyMenu>
         <TextField    
           id='search-bar'
@@ -183,7 +183,6 @@ export default function TransactionsGrid(props) {
       allElements={props.transactions}
       onEditedCell={props.onEditedCell}
       quickSearchValue={searchValue}
-      // accounts={props.accounts}
       //Modal props
       onInsertToggle={onInsertToggle}
       newElementsModal={newElementsModal}

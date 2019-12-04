@@ -43,8 +43,8 @@ class AccountsHelper:
                 account.current_date = datetime.datetime.strptime(newItem['current_dt'], '%Y-%m-%d').date()
                 account.current_balance = newItem['current_balance']
                 account.currency = newItem['currency']
-                account.dataOrigin = newItem['dataOrigin']
-                account.dataPath = newItem['dataPath']
+                account.data_origin = newItem['data_origin']
+                account.data_path = newItem['data_path']
             else: #if not present, add to table
                 account = BankAccount(
                     id = newItem['id'],
@@ -54,8 +54,8 @@ class AccountsHelper:
                     current_date = datetime.datetime.strptime(newItem['current_dt'], '%Y-%m-%d').date(),
                     current_balance = newItem['current_balance'],
                     currency = newItem['currency'],
-                    dataOrigin = newItem['dataOrigin'],
-                    dataPath = newItem['dataPath'],
+                    data_origin = newItem['data_origin'],
+                    data_path = newItem['data_path'],
                 ) 
             self.accounts_db[account.name] = account         
             insertedAccounts.append(account)
@@ -173,7 +173,7 @@ class AccountsHelper:
         print('INFO','<refresh_account_from_file>', account)
         new_transactions = []
         next_transaction_id = transactions_helper.get_next_id()
-        if account['dataOrigin'] == 'file':
+        if account['data_origin'] == 'file':
             if path.exists(account['dataPath']):
                 account_name = account['name']
                 list_of_files = glob(account['dataPath'] + '/*')

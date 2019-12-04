@@ -72,8 +72,8 @@ class BankAccount(Base):
     current_date = Column(Date, nullable=False)
     current_balance = Column(Float, nullable=False)
     currency = Column(String(250), nullable=False)
-    dataOrigin = Column(String(250), nullable=False) #make it an enum?
-    dataPath = Column(String(250), nullable=True)
+    data_origin = Column(String(250), nullable=False) #make it an enum?
+    data_path = Column(String(250), nullable=True)
 
     @property
     def serialize(self):
@@ -84,8 +84,8 @@ class BankAccount(Base):
             'current_dt':self.current_date.strftime("%Y-%m-%d"),
             'current_balance':self.current_balance,
             'currency':self.currency,
-            'dataOrigin':self.dataOrigin,
-            'dataPath':self.dataPath,
+            'data_origin':self.data_origin,
+            'data_path':self.data_path,
             'id':self.id,
             'edited':False,
         }

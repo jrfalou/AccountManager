@@ -7,10 +7,10 @@ import { confirmAlert } from 'react-confirm-alert';
 import Grid from '@material-ui/core/Grid';
 import { Paper, Chip, Avatar, Box } from '@material-ui/core';
 
-// import { makeStyles } from '@material-ui/core/styles';
+import { makeStyles } from '@material-ui/core/styles';
 
 //import from my components
-import ModalPage from './AddElementModal'
+import FormDialog from './AddElementForm'
 import {NumberCellRenderer} from './GridRenderers'
 import {NumberCellEditor} from './GridEditors'
 import MyMenu from './MyMenu'
@@ -42,7 +42,7 @@ export default function ElementsGrid(props) {
             gridOptionsApi.setQuickFilter(props.quickSearchValue);
             gridOptionsApi.setColumnDefs(props.columnDefs);
         }
-        if (gridColumnsApi){
+        if (gridColumnsApi || props.hasFocus){
             var visibleCols = [];
             gridColumnsApi.getAllColumns().map(col => {
                 if (col['visible']){
@@ -52,7 +52,19 @@ export default function ElementsGrid(props) {
             })
             gridColumnsApi.autoSizeColumns(visibleCols);
         }
-    }, [props.newElementsModal, props.quickSearchValue, props.columnDefs, gridOptionsApi, gridColumnsApi]);
+    }, [props.newElementsModal, 
+        props.quickSearchValue, 
+        props.columnDefs,
+        props.hasFocus, 
+        gridOptionsApi, 
+        gridColumnsApi]);
+
+    const useStyles = makeStyles({
+        chip: {
+            margin: 5,
+        },
+    });
+    const classes = useStyles();
 
     const onGridReady  = params => {
         setGridOptionsApi(params.api);
@@ -151,10 +163,10 @@ export default function ElementsGrid(props) {
                         </Grid>
                         <Grid item xs={6}>
                             <Box 
+                                flexDirection="column"
                                 display="flex" 
                                 alignItems="flex-end"
-                                justifyContent="flex-end" 
-                                // flexDirection="row-reverse" 
+                                justifyContent="flex-end"  
                                 p={1} m={1} 
                                 bgcolor="background.paper"
                                 css={{ height: 100 }}>
@@ -169,6 +181,7 @@ export default function ElementsGrid(props) {
                                         setAnchorEl={ setAnchorEl }
                                         getMenuIcon={ () =>
                                             <Chip
+                                                variant="outlined"
                                                 size='small'
                                                 avatar={<Avatar>S</Avatar>}
                                                 label={
@@ -177,6 +190,7 @@ export default function ElementsGrid(props) {
                                                 clickable
                                                 onClick= { event => setAnchorEl(event.currentTarget) }
                                                 color="secondary"
+                                                className={classes.chip}
                                         /> }>
                                     </MyMenu>
                                 : null
@@ -184,6 +198,7 @@ export default function ElementsGrid(props) {
                             {
                                 (props.editedElementIds && props.editedElementIds.length) ? 
                                     <Chip
+                                        variant="outlined"
                                         size='small'
                                         avatar={<Avatar>E</Avatar>}
                                         label={
@@ -193,26 +208,29 @@ export default function ElementsGrid(props) {
                                         clickable
                                         onClick= { () => { props.updateDbElements(elementType); } }
                                         color="secondary"
+                                        className={classes.chip}
                                     />
                                 :
                                 <Chip
+                                    variant="outlined"
                                     size='small'
                                     avatar={<Avatar>T</Avatar>}
                                     label={'TOTAL (' + props.allElements.length + ')'}
                                     color="primary"
+                                    className={classes.chip}
                                 />
                             }
                             </Box>
                         </Grid>
                     </Grid>
-                    <ModalPage 
-                        modal={newElementsModal} 
+                    <FormDialog
+                        open={newElementsModal} 
                         title="Add Elements" 
                         columnDefs={props.getModalColumns()}
                         getModalRow={props.getModalRow}
                         onSave={props.onSaveNewElement}
                         onToggle={props.onInsertToggle}>
-                    </ModalPage>
+                    </FormDialog>
                 </Paper>
             </div>
             <div 

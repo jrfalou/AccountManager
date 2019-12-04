@@ -7,10 +7,11 @@ import { Paper, Grid, AppBar, Tabs, Tab } from '@material-ui/core'
 //import my components
 import TransactionsGrid from './components/TransactionsGrid'
 import TransactionsSummary from './components/TransactionsSummary'
-// import AccountsGrid from './components/AccountsGrid'
-// import GroupsGrid from './components/GroupsGrid'
+import AccountsGrid from './components/AccountsGrid'
+import GroupsGrid from './components/GroupsGrid'
 import TabPanel from './components/TabPanel'
 
+//other import
 import moment from 'moment';
 
 class App extends Component {
@@ -40,7 +41,7 @@ class App extends Component {
           end_date: moment().add(-1, 'y').format('YYYY-MM-DD'),
         }
       ],
-      summaryCurrencies: ['EUR','GBP','USD'],
+      supportedCurrencies: ['EUR','GBP','USD'],
       selectedTab:0,
     }
   }
@@ -80,7 +81,7 @@ class App extends Component {
       'accounts': [{'name': 'all'},], 
       'groups': [{'name': 'all'},], 
       'periods': this.state.filterPeriods,
-      'currencies': this.state.summaryCurrencies,
+      'currencies': this.state.supportedCurrencies,
     });
   }
 
@@ -173,68 +174,59 @@ class App extends Component {
 
   //#region elementsGrid props functions 
   updateDbElements = (eltType) => {
-    var editedElements = this.getAllList(eltType).filter(elt => {
-      return (elt.edited === true);
-    });
-    this.doPost(eltType, editedElements);
+      var editedElements = this.getAllList(eltType).filter(elt => {
+          return (elt.edited === true);
+      });
+      this.doPost(eltType, editedElements);
   }
   
   deleteDbElements = (eltType, rows) => {
-    if (rows.length){
-      this.doPost(eltType + '/delete', rows);
-    }
+      if (rows.length){
+          this.doPost(eltType + '/delete', rows);
+      }
   }
 
   onGridCellChanged = (eltType, cellValueChanged) => {
-    if (cellValueChanged.oldValue === cellValueChanged.newValue){
-      return;
-    }else{
-      console.log('onGridCellChanged',cellValueChanged.oldValue,cellValueChanged.newValue,
-        typeof cellValueChanged.oldValue, typeof cellValueChanged.newValue)
-    }
-    
-    var editedElements = this.getAllList(eltType).filter(elt => {
-      return (elt.id === cellValueChanged.data.id);
-    });
-    var editedIds = this.state.editedTransactionIds;
-    editedElements.map(elt => {
-      elt.edited = true;
-      if (editedIds.indexOf(elt.id) < 0){
-        editedIds.push(elt.id);
+      if (cellValueChanged.oldValue === cellValueChanged.newValue){
+          return;
+      // }else{
+          // console.log('onGridCellChanged',cellValueChanged.oldValue,cellValueChanged.newValue,
+          //   typeof cellValueChanged.oldValue, typeof cellValueChanged.newValue)
       }
-      return elt;
-    });
-    this.setState({
-      editedTransactionIds: editedIds
-    });
+      
+      var editedElements = this.getAllList(eltType).filter(elt => {
+          return (elt.id === cellValueChanged.data.id);
+      });
+      var editedIds = this.state.editedTransactionIds;
+      editedElements.map(elt => {
+          elt.edited = true;
+          if (editedIds.indexOf(elt.id) < 0){
+              editedIds.push(elt.id);
+          }
+          return elt;
+      });
+      this.setState({
+          editedTransactionIds: eltType === 'transactions' ? editedIds : this.state.editedTransactionIds,
+          editedAccountIds: eltType === 'accounts' ? editedIds : this.state.editedAccountIds,
+          editedGroupIds: eltType === 'groups' ? editedIds : this.state.editedGroupIds,
+      });
   }
   //#endregion
 
   //#region TransactionsGrid props functions
-  onSaveNewTransactions = (newTransactions) => {
+  onAddTransaction = row => {
     var maxId = Math.max.apply(Math, this.state.allTransactions.map(trans => { return trans.id; }));
     var nextId = maxId + 1;
-    var newIds = [];
-    var newTransactionsComplete = newTransactions.map(
-      newTrans => {
-        delete newTrans.tableData;
-        var complement = { origin:'Manual', id:nextId, edited:true };
-        newIds.push(nextId);
-        nextId = nextId + 1;
-        newTrans = Object.assign(newTrans, complement);
-        return newTrans;
-      }
-    );
-    var allTransactionsNew = this.state.allTransactions.concat(newTransactionsComplete);
+    row['id']=nextId;
+    var allTransactionsNew = this.state.allTransactions.concat(row);
     this.setState({
       allTransactions: allTransactionsNew, 
-      editedTransactionIds: this.state.editedTransactionIds.concat(newIds)
-    });  
+      editedTransactionIds: this.state.editedTransactionIds.concat(nextId),
+    });
   }
-
+  
   onRefreshFromFiles = () => {
     this.doPost('accounts/refreshFromFile/all');
-    // this.getFilteredBalances();
   }
   //#endregion
 
@@ -256,52 +248,31 @@ class App extends Component {
   //#endregion
 
   //#region AccountsGrid props functions
-  onSaveNewAccounts = (newAccounts) => {
+  onAddAccount = row => {
     var maxId = Math.max.apply(Math, this.state.allAccounts.map(acc => { return acc.id; }));
     var nextId = maxId + 1;
-    var newAccountsComplete = newAccounts.map(
-      newAcc => {
-        delete newAcc.tableData;
-        var complement = { id:nextId, edited:true };
-        nextId = nextId + 1;
-        newAcc = Object.assign(newAcc, complement);
-        return newAcc;
-      }
-    );
-    var allAccountsNew = this.state.allAccounts.concat(newAccountsComplete);
-    this.setState({allAccounts: allAccountsNew});  
+    row['id']=nextId;
+    var allAccountsNew = this.state.allAccounts.concat(row);
+    this.setState({
+      allAccounts: allAccountsNew, 
+      editedAccountIds: this.state.editedAccountIds.concat(nextId),
+    });
   }
   //#endregion
 
   //#region GroupsGrid props functions
-  onSaveNewGroups = (newGroups) => {
+  onAddGroup = row => {
     var maxId = Math.max.apply(Math, this.state.allGroups.map(grp => { return grp.id; }));
     var nextId = maxId + 1;
-    var newGroupsComplete = newGroups.map(
-      newGrp => {
-        delete newGrp.tableData;
-        var complement = { id:nextId, edited:true };
-        nextId = nextId + 1;
-        newGrp = Object.assign(newGrp, complement);
-        return newGrp;
-      }
-    );
-    var allGroupsNew = this.state.allGroups.concat(newGroupsComplete);
-    this.setState({allGroups: allGroupsNew});  
+    row['id']=nextId;
+    var allGroupsNew = this.state.allGroups.concat(row);
+    this.setState({
+      allGroups: allGroupsNew, 
+      editedGroupIds: this.state.editedGroupIds.concat(nextId),
+    });
   }
   //#endregion
 
-  //#region bootstrap table
-  onAddTransaction = row => {
-    var maxId = Math.max.apply(Math, this.state.allTransactions.map(trans => { return trans.id; }));
-    var nextId = maxId + 1;
-    row['id']=nextId;
-    var allTransactionsNew = this.state.allTransactions.concat(row);
-    this.setState({
-      allTransactions: allTransactionsNew, 
-      editedTransactionIds: this.state.editedTransactionIds.concat(nextId),
-    });
-  }
   //#region tabs functions
   a11yProps = index => {
     return {
@@ -319,8 +290,6 @@ class App extends Component {
   componentDidMount() {
     this.doFetchAll();
     //this.timer = setInterval(() => this.doFetch(), 5000);
-    // console.log('componentDidMount');
-    // this.setState({allTransactions: this.state.dbTransactions});
   }
 
   componentWillUnmount() {
@@ -344,6 +313,7 @@ class App extends Component {
             <Grid container spacing={1} alignItems={'flex-start'}>
               <Grid item xs={6}>
                 <TransactionsGrid 
+                  hasFocus={this.state.selectedTab === 0}
                   elementType='transactions'
                   //AgGrid props
                   transactions={this.state.allTransactions}
@@ -378,32 +348,35 @@ class App extends Component {
           <Paper>
             <Grid container spacing={2} alignItems={'flex-start'}>
               <Grid item xs={9}>
-                {/* <AccountsGrid 
+                <AccountsGrid 
+                  hasFocus={this.state.selectedTab === 2}
                   elementType='accounts'
                   //AgGrid props
-                  allElements={this.state.allAccounts}
+                  accounts={this.state.allAccounts}
                   onEditedCell={this.onGridCellChanged}
+                  currencies={this.state.supportedCurrencies}
                   //Modal props
-                  onSaveNewElements={this.onSaveNewAccounts}
+                  onAddAccount={this.onAddAccount}
                   //Chips props
-                  getAllElementsCount={this.getAllCount}
-                  getEditedElementsCount={this.getEditedCount}
-                  updateDbElements={this.updateDbElements}>
-                </AccountsGrid> */}
+                  editedAccountIds={this.state.editedAccountIds}
+                  updateDbElements={this.updateDbElements}
+                  deleteDbElements={this.deleteDbElements}>
+                </AccountsGrid>
               </Grid>
               <Grid item xs={3}>
-                {/* <GroupsGrid 
+                <GroupsGrid 
+                  hasFocus={this.state.selectedTab === 2}
                   elementType='groups'
                   //AgGrid props
-                  allElements={this.state.allGroups}
+                  groups={this.state.allGroups}
                   onEditedCell={this.onGridCellChanged}
                   //Modal props
-                  onSaveNewElements={this.onSaveNewGroups}
+                  onAddGroup={this.onAddGroup}
                   //Chips props
-                  getAllElementsCount={this.getAllCount}
-                  getEditedElementsCount={this.getEditedCount}
-                  updateDbElements={this.updateDbElements}>
-                </GroupsGrid> */}
+                  editedGroupIds={this.state.editedGroupIds}
+                  updateDbElements={this.updateDbElements}
+                  deleteDbElements={this.deleteDbElements}>
+                </GroupsGrid>
               </Grid>
             </Grid>
           </Paper>
