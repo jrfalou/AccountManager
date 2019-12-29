@@ -36,7 +36,8 @@ class FlaskApi:
             if request.method == 'GET':
                 return self.transactions_helper.get_transactions_json()
             elif request.method == 'POST':
-                self.transactions_helper.insert_transactions(newItems=request.json)
+                self.transactions_helper.insert_transactions(
+                    newItems=self.transactions_helper.convert_json_to_transactions(request.json))
                 return self.get_all_db()
 
         @self.app.route('/transactions/delete', methods = ['POST'])
@@ -58,7 +59,9 @@ class FlaskApi:
             if request.method == 'POST':
                 all_accounts = json.loads(self.accounts_helper.get_accounts_json().data)
                 for account in all_accounts['accounts']:
-                    self.accounts_helper.refresh_account_from_file(account=account)
+                    self.accounts_helper.refresh_account_from_file(
+                        account=account, 
+                        transactions_helper=self.transactions_helper)
             return self.get_all_db()
 
         @self.app.route('/accounts/balances/current', methods=['GET'])

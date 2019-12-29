@@ -174,10 +174,13 @@ class AccountsHelper:
         new_transactions = []
         next_transaction_id = transactions_helper.get_next_id()
         if account['data_origin'] == 'file':
-            if path.exists(account['dataPath']):
+            if path.exists(account['data_path']):
                 account_name = account['name']
-                list_of_files = glob(account['dataPath'] + '/*')
-                df = self.get_transactions_from_files(account_name, list_of_files)
+                list_of_files = glob(account['data_path'] + '/*')
+                df = self.get_transactions_from_files(
+                    account_name=account_name, 
+                    transactions_helper=transactions_helper, 
+                    list_of_files=list_of_files)
                 if df.empty:
                     print('INFO', '<refresh_account_from_file>', 'DataFrame of transactions to import is empty for account', account_name)
                     return

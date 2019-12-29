@@ -64,21 +64,10 @@ class TransactionsHelper:
     def get_next_id(self):
         return (max(self.transactions_db.keys()) if len(self.transactions_db) > 0 else 0) + 1
 
-    def insert_transactions(self, newItems):
-        insert_transactions = {}
+    def convert_json_to_transactions(self, newItems):
+        transactions = []
         for newItem in newItems:
-            transaction = None
-            #try and find if already present, in that case, update the values
-            if newItem['id'] in self.transactions_db:
-                transaction = self.session.query(Transaction).filter_by(id=newItem['id']).one()
-                transaction.account = newItem['account']
-                transaction.origin = newItem['origin']
-                transaction.description = newItem['description']
-                transaction.amount = newItem['amount']
-                transaction.date = datetime.datetime.strptime(newItem['date'], '%Y-%m-%d').date()
-                transaction.group = newItem['group']
-            else: #if not present, add to table
-                transaction = Transaction(
+            transaction = Transaction(
                     id = newItem['id'],
                     account = newItem['account'],
                     origin = newItem['origin'],
@@ -88,6 +77,36 @@ class TransactionsHelper:
                     group = newItem['group'],
                     uniq_ref = newItem['account'] + '_' + str(newItem['date']) + '_' + newItem['description']
                                     + '_' + str(newItem['amount']),
+                ) 
+            transactions.append(transaction)
+        return transactions
+
+    #TODO: review this one because we get a full Transaction item now
+    #TODO: is there a bug with cached transactions after this call???
+    def insert_transactions(self, newItems):
+        insert_transactions = {}
+        for newItem in newItems:
+            transaction = None
+            #try and find if already present, in that case, update the values
+            if newItem.id in self.transactions_db:
+                transaction = self.session.query(Transaction).filter_by(id=newItem.id).one()
+                transaction.account = newItem.account
+                transaction.origin = newItem.origin
+                transaction.description = newItem.description
+                transaction.amount = newItem.amount
+                transaction.date = newItem.date #datetime.datetime.strptime(newItem.date, '%Y-%m-%d').date()
+                transaction.group = newItem.group
+            else: #if not present, add to table
+                transaction = Transaction(
+                    id = newItem.id,
+                    account = newItem.account,
+                    origin = newItem.origin,
+                    description = newItem.description,
+                    amount = newItem.amount,
+                    date = newItem.date, #datetime.datetime.strptime(newItem.date, '%Y-%m-%d').date(),
+                    group = newItem.group,
+                    uniq_ref = newItem.uniq_ref, #newItem.account + '_' + str(newItem.date) + '_' + newItem.description
+                                    #+ '_' + str(newItem.amount),
                 ) 
             self.transactions_db[transaction.id] = transaction
             self.session.add(transaction)
