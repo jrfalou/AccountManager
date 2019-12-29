@@ -124,7 +124,46 @@ class AccountsHelper:
                 parse_dates = ['date'],
                 date_parser = dateparse)
             df = df.fillna(-1.)
-        
+        elif account_name.lower().find('n26') > -1:
+            dateparse = lambda x: pd.datetime.strptime(x, '%Y-%m-%d')
+            df = pd.read_csv(
+                current_file, 
+                parse_dates = ['Date'],
+                date_parser = dateparse)
+            if 'balance' not in df.columns:
+                df['balance'] = -1 
+            df = df.rename(columns={ 'Date': 'date', 'Payee': 'description', 'Amount (EUR)': 'amount' }) 
+        elif account_name.lower().find('revolut') > -1:
+            dateparse = lambda x: pd.datetime.strptime(x, '%d %B %Y') \
+                if x[-4:].isdigit() \
+                else pd.datetime.strptime(x, '%d %B')
+            df = pd.read_csv(
+                current_file,
+                sep = ';',
+                parse_dates = ['Completed Date'],
+                date_parser = dateparse)
+            df = df.rename(columns={ ' Balance (EUR)': 'balance', 'Reference': 'description',
+                'Paid Out (EUR)': 'Money Out', 'Paid In (EUR)': 'Money In'}) 
+            df = df.rename(columns={ ' Balance (GBP)': 'balance', 
+                'Paid Out (GBP)': 'Money Out', 'Paid In (GBP)': 'Money In'}) 
+            df = df.rename(columns={ ' Balance (USD)': 'balance', 
+                'Paid Out (USD)': 'Money Out', 'Paid In (USD)': 'Money In'}) 
+            
+            df['amount'] = df.fillna('0').apply(
+                lambda row: -float(str(row['Money In']).replace(',', '')) 
+                if row['Money Out']=='0' 
+                else float(str(row['Money Out']).replace(',', ''))
+                , axis=1)
+            
+            df['date'] = df.apply(
+                lambda row: row['Completed Date'] 
+                if row['Completed Date'].year != 1900
+                else datetime.datetime(
+                    datetime.datetime.now().year, 
+                    row['Completed Date'].month, 
+                    row['Completed Date'].day)
+                , axis=1)
+
         if df is not None:
             df['uniq_ref'] = account_name + '_' + df['date'].astype(str) + '_' \
                 + df['description'] + '_' + df['amount'].astype(str) + '_' + df['balance'].astype(str)
@@ -135,7 +174,6 @@ class AccountsHelper:
             duplicates = len(df[df['is_new'] == False])
         
         return df, duplicates
-        
 
     def merge_transactions_df(self, full_df, tmp_df):
         full_df = full_df.append(tmp_df[tmp_df['is_new'] == True][full_df.columns.values], sort=False, ignore_index=True)
