@@ -11,14 +11,21 @@ class FxHelper:
         self.fxRates_memory = {}
         self.session = session
         dbRates = self.session.query(FxRate).all()
+        self.fxRates_latest = {}
         for dbRate in dbRates:
             self.fxRates_db[dbRate.fx_pair + '_' + datetime.datetime.strftime(dbRate.rate_dt, '%Y-%m-%d')] = dbRate
+            self.update_latest(dbRate)
+
+    def update_latest(self, fxRate):
+        if (fxRate.fx_pair not in self.fxRates_latest or self.fxRates_latest[fxRate.fx_pair].rate_dt < fxRate.rate_dt):
+            self.fxRates_latest[fxRate.fx_pair] = fxRate 
 
     def memory_to_db(self):
         for fx_id in self.fxRates_memory:
             if fx_id in self.fxRates_db:
                 print('ERROR', '<memory_to_db>', fx_id, 'already in DB, should not be the case!')
                 continue
+            self.update_latest(self.fxRates_memory[fx_id])
             self.fxRates_db[fx_id] = self.fxRates_memory[fx_id]
             self.session.add(self.fxRates_memory[fx_id])
         self.fxRates_memory.clear()
@@ -40,10 +47,18 @@ class FxHelper:
                     self.fxRates_memory[fx_id] = fx_rate
                 except:
                     e = sys.exc_info()[0]
-                    print('ERROR', '<get_rate>', fx_pair, e)
+                    print('ERROR', '<get_rate>', fx_pair, fx_dt, e)
                     return 1
             return self.fxRates_memory[fx_id].rate_val
         
+    def get_rate_latest(self, fx_pair):
+        if fx_pair[:3] == fx_pair[4:]:
+            return 1
+        if fx_pair in self.fxRates_latest:
+            return self.fxRates_latest[fx_pair].rate_val
+        else:
+            print('ERROR', '<get_rate_latest>', fx_pair, 'no latest value')
+
     def get_fx_rates_json(self):
         tmp_dict = self.fxRates_db
         tmp_dict.update(self.fxRates_memory)

@@ -115,7 +115,6 @@ def get_balances(fx_helper
     print(2, datetime.datetime.now())
 
     #1. get summary params
-    account_ccies = {account.name: account.currency for account in accounts_helper.get_accounts_list()}
     accounts, groups, periods, currencies = get_summaries_params(params_json=params_json)
     if 'all' in accounts:
         accounts_list = [account.name for account in accounts_helper.get_accounts_list()]
@@ -123,7 +122,7 @@ def get_balances(fx_helper
         accounts_list = list(accounts.keys())
     if 'all' in groups:
         groups = [group.name for group in groups_helper.get_groups_list()]
-    
+
     #TMP
     print(3, datetime.datetime.now())
     
@@ -132,9 +131,16 @@ def get_balances(fx_helper
                                                         & (transactions_helper.transactions_df['group'].isin(groups))]
 
     #3 filter on periods
-    periods_df = [all_spendings_df[(all_spendings_df['date'] >= period[0]) & (all_spendings_df['date'] <= period[1])] for period in periods]
+    if get_type == 'current':
+        periods_df = all_spendings_df.copy()
+        for account in accounts_list:
+            periods_df = periods_df[(periods_df['account'] != account) 
+                                    | ((periods_df['date'] >= accounts[account].start_date) 
+                                        & (periods_df['date'] <= accounts[account].end_date))]
+    else:
+        periods_df = [all_spendings_df[(all_spendings_df['date'] >= period[0]) & (all_spendings_df['date'] <= period[1])] for period in periods]
   
-    # print(all_spendings_df[all_spendings_df['group']=='Rent'])
+    # all_spendings_df[all_spendings_df['account']=='Santander_current'].to_csv('test.csv')
     # print(periods_df[0][periods_df[0]['group']=='Rent'])
 
     #TMP
@@ -148,40 +154,14 @@ def get_balances(fx_helper
                     {group: [] for group in (groups + ['Total'])}) 
                 for ccy in currencies}
 
-    #3. iterate on currencies and 
+    #3. iterate on currencies
     for ccy in currencies:
-        period_i = 0
-        for period in periods:
-            accounts_df = periods_df[period_i].groupby('account')['credit_' + ccy, 'debit_' + ccy].sum()
-            groups_df = periods_df[period_i].groupby('group')['credit_' + ccy, 'debit_' + ccy].sum()
-            for account in accounts_list:
-                if account in accounts_df.index:
-                    balances[ccy][0][account].append(DateFilteredSummary(
-                        0, 
-                        accounts_df.loc[account]['credit_' + ccy], 
-                        accounts_df.loc[account]['debit_' + ccy]))
-                else:
-                    balances[ccy][0][account].append(DateFilteredSummary(0, 0, 0))
-            for group in groups:
-                if group in groups_df.index:
-                    balances[ccy][1][group].append(DateFilteredSummary(
-                        0, 
-                        groups_df.loc[group]['credit_' + ccy], 
-                        groups_df.loc[group]['debit_' + ccy]))
-                else:
-                    balances[ccy][1][group].append(DateFilteredSummary(0, 0, 0))
-            balances[ccy][0]['Total'].append(DateFilteredSummary(
-                0, 
-                accounts_df['credit_' + ccy].sum(), 
-                accounts_df['debit_' + ccy].sum()))
-            balances[ccy][1]['Total'].append(DateFilteredSummary(
-                0, 
-                groups_df['credit_' + ccy].sum(), 
-                groups_df['debit_' + ccy].sum()))
-
-            period_i += 1
-            # print(groups_df)
-    # print(balances)
+        get_balances_for_ccy(fx_helper, accounts_helper,
+            periods_df, accounts_list,
+            accounts, groups, periods,
+            ccy,
+            get_type, 
+            balances)
     
     #TMP
     print(5, datetime.datetime.now())
@@ -207,3 +187,69 @@ def get_balances(fx_helper
         return jsonify(filteredBalances= all_balances)
     elif get_type == 'current':
         return jsonify(currentBalances = all_balances)
+
+def get_balances_for_ccy(fx_helper, accounts_helper,
+                            periods_df, accounts_list,
+                            accounts, groups, periods,
+                            ccy, 
+                            get_type, 
+                            balances):
+    if get_type == 'current':
+        accounts_df = -periods_df.groupby('account').sum()['amount']
+        groups_df = periods_df.groupby('group')['credit_' + ccy, 'debit_' + ccy].sum()
+        total_accounts = 0
+        for account in accounts_list:
+            if account in accounts_df.index:
+                credit_amount = max(0, accounts_df.loc[account]) + max(0, accounts[account].start_balance if account in accounts else 0) 
+                debit_amount = min(0, accounts_df.loc[account]) + min(0, accounts[account].start_balance if account in accounts else 0)
+                fx_rate = fx_helper.get_rate_latest(accounts_helper.get_account_ccy(account) + '/' + ccy)
+                balances[ccy][0][account].append(DateFilteredSummary(0, credit_amount * fx_rate, debit_amount * fx_rate))
+            else:
+                balances[ccy][0][account].append(DateFilteredSummary(0, 0, 0))
+            total_accounts += balances[ccy][0][account][0].net()
+        for group in groups:
+            if group in groups_df.index:
+                balances[ccy][1][group].append(DateFilteredSummary(
+                    0, 
+                    groups_df.loc[group]['credit_' + ccy], 
+                    groups_df.loc[group]['debit_' + ccy]))
+            else:
+                balances[ccy][1][group].append(DateFilteredSummary(0, 0, 0))
+        balances[ccy][0]['Total'].append(DateFilteredSummary(
+            0, 
+            max(0, total_accounts), 
+            min(0, total_accounts)))
+        balances[ccy][1]['Total'].append(DateFilteredSummary(
+            0, 
+            groups_df['credit_' + ccy].sum(), 
+            groups_df['debit_' + ccy].sum()))
+    else:
+        for period_i in range(len(periods)):
+            accounts_df = periods_df[period_i].groupby('account')['credit_' + ccy, 'debit_' + ccy].sum()
+            groups_df = periods_df[period_i].groupby('group')['credit_' + ccy, 'debit_' + ccy].sum()
+            for account in accounts_list:
+                if account in accounts_df.index:
+                    balances[ccy][0][account].append(DateFilteredSummary(
+                        0, 
+                        accounts_df.loc[account]['credit_' + ccy] + max(0, accounts[account].start_balance if account in accounts else 0), 
+                        accounts_df.loc[account]['debit_' + ccy] + min(0, accounts[account].start_balance if account in accounts else 0)))
+                else:
+                    balances[ccy][0][account].append(DateFilteredSummary(0, 0, 0))
+            for group in groups:
+                if group in groups_df.index:
+                    balances[ccy][1][group].append(DateFilteredSummary(
+                        0, 
+                        groups_df.loc[group]['credit_' + ccy], 
+                        groups_df.loc[group]['debit_' + ccy]))
+                else:
+                    balances[ccy][1][group].append(DateFilteredSummary(0, 0, 0))
+
+            balances[ccy][0]['Total'].append(DateFilteredSummary(
+                0, 
+                accounts_df['credit_' + ccy].sum(), 
+                accounts_df['debit_' + ccy].sum()))
+            balances[ccy][1]['Total'].append(DateFilteredSummary(
+                0, 
+                groups_df['credit_' + ccy].sum(), 
+                groups_df['debit_' + ccy].sum()))
+
