@@ -41,6 +41,7 @@ export default function ElementsGrid(props) {
         if (gridOptionsApi){
             gridOptionsApi.setQuickFilter(props.quickSearchValue);
             gridOptionsApi.setColumnDefs(props.columnDefs);
+            setSelectedRows(gridOptionsApi.getSelectedRows());
         }
         if (gridColumnsApi || props.hasFocus){
             var visibleCols = [];

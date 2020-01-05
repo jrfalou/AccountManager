@@ -1,6 +1,6 @@
 import React from 'react';
 
-import NumberFormat from 'react-number-format';
+import MyNumberFormat from './MyNumberFormat';
 
 //import from my components
 import MyBootStrapTable from './BootstrapTable'
@@ -128,7 +128,7 @@ export default function TransactionsTable(props) {
     }, [props.groups, props.accounts, modalAccount, modalGroup]);
 
     const priceFormatter = (cell, row) => {
-        return <NumberFormat 
+        return <MyNumberFormat 
             value={cell} 
             displayType={'text'} 
             thousandSeparator={true} 

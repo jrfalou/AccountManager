@@ -13,7 +13,7 @@ export class NumberCellEditor extends Component {
         }
 
         function isNumeric(event) {
-            return /\d/.test(event.key);
+            return /\d|-|\./.test(event.key);
         }
     }
 
