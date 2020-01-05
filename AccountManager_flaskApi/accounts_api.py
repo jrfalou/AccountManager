@@ -126,6 +126,33 @@ class AccountsHelper:
                 date_parser = dateparse)
             df = df.fillna(-1.)
             df['date'] = df.apply(lambda row: row['date'].date(), axis=1)
+        elif account_name.lower().find('nationwide') > -1:
+            dateparse = lambda x: datetime.datetime.strptime(x, '%d %b %Y')
+            df = pd.read_csv(
+                current_file,
+                parse_dates=['Date'],
+                date_parser = dateparse,
+                skiprows=[0,1,2,3], 
+                encoding = "ISO-8859-1")
+            df['amount'] = df.fillna('0').apply(
+                                            lambda row: -float(row['Paid in'].replace('£','').replace(',','')) 
+                                            if row['Paid out']=='0' 
+                                            else float(row['Paid out'].replace('£','').replace(',',''))
+                                        , axis=1)
+            df = df.rename(columns={'Date': 'date', 'Description': 'description', 'Balance': 'balance'})
+            df['date'] = df.apply(lambda row: row['date'].date(), axis=1)
+        elif account_name.lower().startswith('hl_'):
+            dateparse = lambda x: datetime.datetime.strptime(x, '%d/%m/%Y')
+            df = pd.read_csv(
+                current_file,  
+                parse_dates = ['Trade date'], 
+                date_parser = dateparse,
+                skiprows = [0,1,2,3,4], 
+                encoding = "ISO-8859-1")
+            df['balance'] = -1
+            df['Value (£)'] = -df['Value (£)']
+            df = df.rename(columns={'Trade date': 'date', 'Description': 'description', 'Value (£)': 'amount'})
+            df['date'] = df.apply(lambda row: row['date'].date(), axis=1)
         elif account_name.lower().find('n26') > -1:
             dateparse = lambda x: pd.datetime.strptime(x, '%Y-%m-%d')
             df = pd.read_csv(
@@ -151,13 +178,11 @@ class AccountsHelper:
                 'Paid Out (GBP)': 'Money Out', 'Paid In (GBP)': 'Money In'}) 
             df = df.rename(columns={ ' Balance (USD)': 'balance', 
                 'Paid Out (USD)': 'Money Out', 'Paid In (USD)': 'Money In'}) 
-            
             df['amount'] = df.fillna('0').apply(
                 lambda row: -float(str(row['Money In']).replace(',', '')) 
                 if row['Money Out']=='0' 
                 else float(str(row['Money Out']).replace(',', ''))
                 , axis=1)
-            
             df['date'] = df.apply(
                 lambda row: row['Completed Date'].date()
                 if row['Completed Date'].year != 1900

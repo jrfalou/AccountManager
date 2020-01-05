@@ -199,13 +199,12 @@ def get_balances_for_ccy(fx_helper, accounts_helper,
         groups_df = periods_df.groupby('group')['credit_' + ccy, 'debit_' + ccy].sum()
         total_accounts = 0
         for account in accounts_list:
-            if account in accounts_df.index:
-                credit_amount = max(0, accounts_df.loc[account]) + max(0, accounts[account].start_balance if account in accounts else 0) 
-                debit_amount = min(0, accounts_df.loc[account]) + min(0, accounts[account].start_balance if account in accounts else 0)
-                fx_rate = fx_helper.get_rate_latest(accounts_helper.get_account_ccy(account) + '/' + ccy)
-                balances[ccy][0][account].append(DateFilteredSummary(0, credit_amount * fx_rate, debit_amount * fx_rate))
-            else:
-                balances[ccy][0][account].append(DateFilteredSummary(0, 0, 0))
+            credit_amount = max(0, accounts_df.loc[account] if account in accounts_df.index else 0) \
+                + max(0, accounts[account].start_balance if account in accounts else 0) 
+            debit_amount = min(0, accounts_df.loc[account] if account in accounts_df.index else 0) \
+                + min(0, accounts[account].start_balance if account in accounts else 0)
+            fx_rate = fx_helper.get_rate_latest(accounts_helper.get_account_ccy(account) + '/' + ccy)
+            balances[ccy][0][account].append(DateFilteredSummary(0, credit_amount * fx_rate, debit_amount * fx_rate))    
             total_accounts += balances[ccy][0][account][0].net()
         for group in groups:
             if group in groups_df.index:
