@@ -22,9 +22,15 @@ class TransactionsHelper:
         self.transactions_df = pd.read_sql(self.session.query(Transaction).statement, self.session.bind)
         self.compute_credit_debit_df(self.transactions_df)
         
-    def update_transactions_df_from_list(self, new_transactions):
+    def update_transactions_df_from_list(self, new_transactions, update_type):
+        if new_transactions.empty:
+            return
+
         # self.compute_credit_debit_df(new_transactions)
-        self.transactions_df.update(new_transactions)
+        if update_type == 'update':
+            self.transactions_df.update(new_transactions)
+        elif update_type == 'insert':
+            self.transactions_df = pd.concat([self.transactions_df, new_transactions])
 
     def compute_credit_debit_df(self, df):
         for ccy in self.supported_currencies:
@@ -81,10 +87,9 @@ class TransactionsHelper:
             transactions.append(transaction)
         return transactions
 
-    #TODO: review this one because we get a full Transaction item now
-    #TODO: is there a bug with cached transactions after this call???
     def insert_transactions(self, newItems):
         insert_transactions = {}
+        update_transactions = {}
         for newItem in newItems:
             transaction = None
             #try and find if already present, in that case, update the values
@@ -93,9 +98,10 @@ class TransactionsHelper:
                 transaction.account = newItem.account
                 transaction.origin = newItem.origin
                 transaction.description = newItem.description
-                transaction.amount = newItem.amount
+                transaction.amount = float(newItem.amount)
                 transaction.date = newItem.date #datetime.datetime.strptime(newItem.date, '%Y-%m-%d').date()
                 transaction.group = newItem.group
+                update_transactions[transaction.id-1] = self.complete_transaction_with_ccy(transaction)
             else: #if not present, add to table
                 transaction = Transaction(
                     id = newItem.id,
@@ -108,14 +114,18 @@ class TransactionsHelper:
                     uniq_ref = newItem.uniq_ref, #newItem.account + '_' + str(newItem.date) + '_' + newItem.description
                                     #+ '_' + str(newItem.amount),
                 ) 
+                insert_transactions[transaction.id-1] = self.complete_transaction_with_ccy(transaction)
             self.transactions_db[transaction.id] = transaction
             self.session.add(transaction)
-            insert_transactions[transaction.id-1] = self.complete_transaction_with_ccy(transaction)
         
         insertedTransactions_df = pd.DataFrame.from_dict(insert_transactions,
             orient='index', 
             columns=self.transactions_df.columns)
-        self.update_transactions_df_from_list(insertedTransactions_df)
+        updatedTransactions_df = pd.DataFrame.from_dict(update_transactions,
+            orient='index', 
+            columns=self.transactions_df.columns)
+        self.update_transactions_df_from_list(updatedTransactions_df, 'update')
+        self.update_transactions_df_from_list(insertedTransactions_df, 'insert')
         self.session.commit()
 
     def delete_transactions(self, delItems):

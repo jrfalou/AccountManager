@@ -1,5 +1,6 @@
 import datetime
 import pandas as pd
+import time
 from os import path
 from glob import glob
 from flask import jsonify
@@ -115,7 +116,7 @@ class AccountsHelper:
             date_format = '%d/%m/%Y'
             if not utils.validate_date_format(df['Date'].iloc[1], date_format):
                 date_format = '%Y-%m-%d'
-            df['date'] = df.apply(lambda row: datetime.datetime.strptime(row['Date'], date_format), axis=1)
+            df['date'] = df.apply(lambda row: datetime.datetime.strptime(row['Date'], date_format).date(), axis=1)
         elif account_name.lower().find('amex') > -1:
             dateparse = lambda x: pd.datetime.strptime(x, '%d/%m/%Y')
             df = pd.read_csv(
@@ -124,6 +125,7 @@ class AccountsHelper:
                 parse_dates = ['date'],
                 date_parser = dateparse)
             df = df.fillna(-1.)
+            df['date'] = df.apply(lambda row: row['date'].date(), axis=1)
         elif account_name.lower().find('n26') > -1:
             dateparse = lambda x: pd.datetime.strptime(x, '%Y-%m-%d')
             df = pd.read_csv(
@@ -133,6 +135,7 @@ class AccountsHelper:
             if 'balance' not in df.columns:
                 df['balance'] = -1 
             df = df.rename(columns={ 'Date': 'date', 'Payee': 'description', 'Amount (EUR)': 'amount' }) 
+            df['date'] = df.apply(lambda row: row['date'].date(), axis=1)
         elif account_name.lower().find('revolut') > -1:
             dateparse = lambda x: pd.datetime.strptime(x, '%d %B %Y') \
                 if x[-4:].isdigit() \
@@ -156,12 +159,12 @@ class AccountsHelper:
                 , axis=1)
             
             df['date'] = df.apply(
-                lambda row: row['Completed Date'] 
+                lambda row: row['Completed Date'].date()
                 if row['Completed Date'].year != 1900
                 else datetime.datetime(
                     datetime.datetime.now().year, 
                     row['Completed Date'].month, 
-                    row['Completed Date'].day)
+                    row['Completed Date'].day).date()
                 , axis=1)
 
         if df is not None:
@@ -188,6 +191,14 @@ class AccountsHelper:
             columns=['date','amount','description','balance','uniq_ref','is_new'])
         if len(list_of_files):
             list_of_files.sort(key=path.getmtime, reverse=True)
+            if account_name.lower().find('revolut') > -1:
+                #for revolut accounts, we process only the last file
+                list_of_files = list_of_files[:1]
+                file_year = int(time.ctime(path.getctime(list_of_files[0]))[-4:])
+                if file_year != datetime.datetime.now().year:
+                    print('INFO','<get_transactions_from_files>', account_name,'no valid file to import')
+                    return full_df
+
             print('INFO','<get_transactions_from_files>', account_name, list_of_files)
             account_uniq_references = transactions_helper.get_uniq_references()
             for current_file in list_of_files:
@@ -222,7 +233,7 @@ class AccountsHelper:
                 if df.empty:
                     print('INFO', '<refresh_account_from_file>', 'DataFrame of transactions to import is empty for account', account_name)
                     return
-                for index, row in df.iterrows():
+                for _, row in df.iterrows():
                     transaction = Transaction(
                         id = next_transaction_id,
                         account = account_name,
