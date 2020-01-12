@@ -159,8 +159,8 @@ class AccountsHelper:
                 current_file, 
                 parse_dates = ['Date'],
                 date_parser = dateparse)
-            if 'balance' not in df.columns:
-                df['balance'] = -1 
+            df['balance'] = -1 
+            df['Amount (EUR)'] = -df['Amount (EUR)']
             df = df.rename(columns={ 'Date': 'date', 'Payee': 'description', 'Amount (EUR)': 'amount' }) 
             df['date'] = df.apply(lambda row: row['date'].date(), axis=1)
         elif account_name.lower().find('revolut') > -1:
@@ -265,7 +265,7 @@ class AccountsHelper:
                         description = row['description'],
                         amount = row['amount'],
                         date = row['date'],
-                        group = 'nogroup', #TODO find group automatically
+                        group = 'root_nogroup', #TODO find group automatically
                         origin = 'db',
                         uniq_ref = account_name + '_' + str(row['date']) + '_' + str(row['description'])
                                 + '_' + str(row['amount']) + '_' + str(row['balance']),

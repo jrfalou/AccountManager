@@ -94,21 +94,22 @@ class TransactionsHelper:
             transaction = None
             #try and find if already present, in that case, update the values
             if newItem.id in self.transactions_db:
-                transaction = self.session.query(Transaction).filter_by(id=newItem.id).one()
+                transaction = self.transactions_db[newItem.id]
                 transaction.account = newItem.account
                 transaction.origin = newItem.origin
                 transaction.description = newItem.description
                 transaction.amount = float(newItem.amount)
                 transaction.date = newItem.date #datetime.datetime.strptime(newItem.date, '%Y-%m-%d').date()
                 transaction.group = newItem.group
-                update_transactions[transaction.id-1] = self.complete_transaction_with_ccy(transaction)
+                update_transactions[self.transactions_df[self.transactions_df['id']==newItem.id].index[0]] = \
+                    self.complete_transaction_with_ccy(transaction)
             else: #if not present, add to table
                 transaction = Transaction(
                     id = newItem.id,
                     account = newItem.account,
                     origin = newItem.origin,
                     description = newItem.description,
-                    amount = newItem.amount,
+                    amount = float(newItem.amount),
                     date = newItem.date, #datetime.datetime.strptime(newItem.date, '%Y-%m-%d').date(),
                     group = newItem.group,
                     uniq_ref = newItem.uniq_ref, #newItem.account + '_' + str(newItem.date) + '_' + newItem.description
