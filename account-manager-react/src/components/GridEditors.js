@@ -4,7 +4,6 @@ export class NumberCellEditor extends Component {
     constructor(props) {
         super(props);
         this.textInput = React.createRef();
-        console.log(props);
     }
 
     onKeyPress(event) {

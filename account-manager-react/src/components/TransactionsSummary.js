@@ -1,5 +1,5 @@
 import React from 'react';
-import { Paper, Table, TableHead, TableRow, TableCell, TableBody, Button, Typography } from '@material-ui/core'
+import { Paper, Button, Typography } from '@material-ui/core'
 import Grid from '@material-ui/core/Grid';
 import FormControlLabel from '@material-ui/core/FormControlLabel';
 import FormControl from '@material-ui/core/FormControl';
@@ -10,13 +10,60 @@ import RadioButtonUncheckedIcon from '@material-ui/icons/RadioButtonUnchecked';
 import RadioButtonCheckedIcon from '@material-ui/icons/RadioButtonChecked';
 // import Typography from '@material-ui/core/Typography';
 import { makeStyles } from '@material-ui/core/styles';
+import { withStyles } from '@material-ui/core/styles';
+import MuiExpansionPanel from '@material-ui/core/ExpansionPanel';
+import MuiExpansionPanelSummary from '@material-ui/core/ExpansionPanelSummary';
+import MuiExpansionPanelDetails from '@material-ui/core/ExpansionPanelDetails';
+
+import ElementSummary from './ElementSummary';
+import CurrentBalances from './CurrentBalances';
 
 import moment from 'moment';
 
 //other imports
-import NumberFormat from 'react-number-format';
 import DatePicker from 'react-datepicker'
 import "react-datepicker/dist/react-datepicker.css";
+
+const ExpansionPanel = withStyles({
+    root: {
+      border: '1px solid rgba(0, 0, 0, .125)',
+      boxShadow: 'none',
+      '&:not(:last-child)': {
+        borderBottom: 0,
+      },
+      '&:before': {
+        display: 'none',
+      },
+      '&$expanded': {
+        margin: 'auto',
+      },
+    },
+    expanded: {},
+  })(MuiExpansionPanel);
+  
+  const ExpansionPanelSummary = withStyles({
+    root: {
+      backgroundColor: 'rgba(0, 0, 0, .03)',
+      borderBottom: '1px solid rgba(0, 0, 0, .125)',
+      marginBottom: -1,
+      minHeight: 56,
+      '&$expanded': {
+        minHeight: 56,
+      },
+    },
+    content: {
+      '&$expanded': {
+        margin: '12px 0',
+      },
+    },
+    expanded: {},
+  })(MuiExpansionPanelSummary);
+  
+  const ExpansionPanelDetails = withStyles(theme => ({
+    root: {
+      padding: theme.spacing(2),
+    },
+  }))(MuiExpansionPanelDetails);
 
 export default function TransactionsSummary(props) {
     const [startDate1, setStartDate1] = React.useState(new Date(moment(props.filterDates[0]['start_date']).format('YYYY/MM/DD')));
@@ -24,20 +71,22 @@ export default function TransactionsSummary(props) {
     const [startDate2, setStartDate2] = React.useState(new Date(moment(props.filterDates[1]['start_date']).format('YYYY/MM/DD')));
     const [endDate2, setEndDate2] = React.useState(new Date(moment(props.filterDates[1]['end_date']).format('YYYY/MM/DD')));
     const [summaryMode, setSummaryMode] = React.useState('Full');
-    const [summaryDivisor1, setSummaryDivisor1] = React.useState(1);
-    const [summaryDivisor2, setSummaryDivisor2] = React.useState(1);
+    const [summaryDivisor, setSummaryDivisor] = React.useState(1);
+    
+    const [expanded, setExpanded] = React.useState('currentPanel');
+
+    const handleChange = panel => (event, newExpanded) => {
+      setExpanded(newExpanded ? panel : false);
+    };
 
     const handleSummaryModeChange = event => {
         setSummaryMode(event.target.value);
         if (event.target.value === 'Full'){
-            setSummaryDivisor1(1);
-            setSummaryDivisor2(1);
+            setSummaryDivisor(1);
         }else if(event.target.value === 'Month'){
-            setSummaryDivisor1(moment.duration(moment(endDate1).diff(moment(startDate1))).asDays()/30.5);
-            setSummaryDivisor2(moment.duration(moment(endDate2).diff(moment(startDate2))).asDays()/30.5);
+            setSummaryDivisor(moment.duration(moment(endDate2).diff(moment(startDate2))).asDays()/30.5);
         }else if (event.target.value === 'Week'){
-            setSummaryDivisor1(moment.duration(moment(endDate1).diff(moment(startDate1))).asDays()/7.0);
-            setSummaryDivisor2(moment.duration(moment(endDate2).diff(moment(startDate2))).asDays()/7.0);
+            setSummaryDivisor(moment.duration(moment(endDate2).diff(moment(startDate2))).asDays()/7.0);
         }
     };
     
@@ -251,254 +300,41 @@ export default function TransactionsSummary(props) {
                     </Grid>
                 </Grid>
                 <Grid item xs={12}>
-                    <Grid container spacing={1} classes={{root: classes.gridStyle}}>
-                        <Grid item xs={6}>
-                            <Paper>
-                                <Table classes={{root: classes.tableStyle}}>
-                                    <TableHead>
-                                        <TableRow>
-                                            <TableCell classes={{head: classes.headerStyle}}>Account</TableCell>
-                                            <TableCell classes={{head: classes.headerStyle}} align='right'>Balance</TableCell>
-                                        </TableRow>
-                                    </TableHead>
-                                    <TableBody>
-                                        {props.currentBalancesAccounts.map(row => (
-                                        <TableRow key={row.name}>
-                                            <TableCell classes={{body: classes.rowIdxStyle}}>
-                                                {row.name}
-                                            </TableCell>
-                                            <TableCell classes={{body: classes.cellStyle}}>
-                                            <NumberFormat 
-                                                value={row.net1} 
-                                                displayType={'text'} 
-                                                thousandSeparator={true} 
-                                                decimalScale={2}
-                                                prefix={'£'} />
-                                            </TableCell>
-                                        </TableRow>
-                                        ))}
-                                    </TableBody>
-                                </Table>
-                            </Paper>
-                        </Grid>
-                        <Grid item xs={6}>
-                            <Paper>
-                                <Table classes={{root: classes.tableStyle}}>
-                                    <TableHead>
-                                        <TableRow>
-                                            <TableCell classes={{head: classes.headerStyle}}>Group</TableCell>
-                                            <TableCell classes={{head: classes.headerStyle}} align='right'>Balance</TableCell>
-                                        </TableRow>
-                                    </TableHead>
-                                    <TableBody>
-                                        {props.filteredBalancesGroups.map(row => (
-                                        <TableRow key={row.name}>
-                                            <TableCell classes={{body: classes.rowIdxStyle}}>
-                                                {row.name}
-                                            </TableCell>
-                                            <TableCell classes={{body: classes.cellStyle}}>
-                                            <NumberFormat 
-                                                value={row.net1} 
-                                                displayType={'text'} 
-                                                thousandSeparator={true} 
-                                                decimalScale={2}
-                                                prefix={'£'} />
-                                            </TableCell>
-                                        </TableRow>
-                                        ))}
-                                    </TableBody>
-                                </Table>
-                            </Paper>
-                        </Grid>
-                    </Grid>
-                </Grid>
-                <Grid item xs={12}>
-                    <Grid container spacing={1} classes={{root: classes.gridStyle}}>
-                        <Grid item xs={7}>
-                            <Paper>
-                                <Table classes={{root: classes.tableStyle}}>
-                                    <TableHead>
-                                        <TableRow>
-                                        <TableCell classes={{head: classes.headerStyle}}>Account</TableCell>
-                                        <TableCell classes={{head: classes.headerStyle}} align='right'>Credit</TableCell>
-                                        <TableCell classes={{head: classes.headerStyle}} align='right'>Debit</TableCell>
-                                        <TableCell classes={{head: classes.headerStyle}} align='right'>Net</TableCell>
-                                        </TableRow>
-                                    </TableHead>
-                                    <TableBody>
-                                        {props.filteredBalancesAccounts.map(row => (
-                                        <TableRow key={row.name}>
-                                            <TableCell classes={{body: classes.rowIdxStyle}}>
-                                                {row.name}
-                                            </TableCell>
-                                            <TableCell classes={{body: classes.cellStyle}}>
-                                            <NumberFormat 
-                                                value={row.credit1/summaryDivisor1} 
-                                                displayType={'text'} 
-                                                thousandSeparator={true} 
-                                                decimalScale={2}
-                                                prefix={'£'} />
-                                            </TableCell>
-                                            <TableCell classes={{body: classes.cellStyle}}>
-                                            <NumberFormat 
-                                                value={row.debit1/summaryDivisor1} 
-                                                displayType={'text'} 
-                                                thousandSeparator={true} 
-                                                decimalScale={2}
-                                                prefix={'£'} />
-                                            </TableCell>
-                                            <TableCell classes={{body: classes.cellStyle}}>
-                                            <NumberFormat 
-                                                value={row.net1/summaryDivisor1} 
-                                                displayType={'text'} 
-                                                thousandSeparator={true} 
-                                                decimalScale={2}
-                                                prefix={'£'} />
-                                            </TableCell>
-                                        </TableRow>
-                                        ))}
-                                    </TableBody>
-                                </Table>
-                            </Paper>
-                        </Grid>
-                        <Grid item xs={5}>
-                            <Paper>
-                                <Table classes={{root: classes.tableStyle}}>
-                                    <TableHead>
-                                        <TableRow>
-                                        <TableCell classes={{head: classes.headerStyle}} align='right'>Credit</TableCell>
-                                        <TableCell classes={{head: classes.headerStyle}} align='right'>Debit</TableCell>
-                                        <TableCell classes={{head: classes.headerStyle}} align='right'>Net</TableCell>
-                                        </TableRow>
-                                    </TableHead>
-                                    <TableBody>
-                                        {props.filteredBalancesAccounts.map(row => (
-                                        <TableRow key={row.name}>
-                                            <TableCell classes={{body: classes.cellStyle2}}>
-                                            <NumberFormat 
-                                                value={row.credit2/summaryDivisor2} 
-                                                displayType={'text'} 
-                                                thousandSeparator={true} 
-                                                decimalScale={2}
-                                                prefix={'£'} />
-                                            </TableCell>
-                                            <TableCell classes={{body: classes.cellStyle2}}>
-                                            <NumberFormat 
-                                                value={row.debit2/summaryDivisor2} 
-                                                displayType={'text'} 
-                                                thousandSeparator={true} 
-                                                decimalScale={2}
-                                                prefix={'£'} />
-                                            </TableCell>
-                                            <TableCell classes={{body: classes.cellStyle2}}>
-                                            <NumberFormat 
-                                                value={row.net2/summaryDivisor2} 
-                                                displayType={'text'} 
-                                                thousandSeparator={true} 
-                                                decimalScale={2}
-                                                prefix={'£'} />
-                                            </TableCell>
-                                        </TableRow>
-                                        ))}
-                                    </TableBody>
-                                </Table>
-                            </Paper>
-                        </Grid>
-                    </Grid>
-                </Grid>
-                <Grid item xs={12}>
-                    <Grid container spacing={1} classes={{root: classes.gridStyle}}>
-                        <Grid item xs={7}>
-                            <Paper>
-                                <Table classes={{root: classes.tableStyle}}>
-                                    <TableHead>
-                                        <TableRow>
-                                        <TableCell classes={{head: classes.headerStyle}}>Group</TableCell>
-                                        <TableCell classes={{head: classes.headerStyle}} align='right'>Credit</TableCell>
-                                        <TableCell classes={{head: classes.headerStyle}} align='right'>Debit</TableCell>
-                                        <TableCell classes={{head: classes.headerStyle}} align='right'>Net</TableCell>
-                                        </TableRow>
-                                    </TableHead>
-                                    <TableBody>
-                                        {props.filteredBalancesGroups.map(row => (
-                                        <TableRow key={row.name}>
-                                            <TableCell classes={{body: classes.rowIdxStyle}}>
-                                                {row.name}
-                                            </TableCell>
-                                            <TableCell classes={{body: classes.cellStyle}}>
-                                            <NumberFormat 
-                                                value={row.credit1/summaryDivisor1} 
-                                                displayType={'text'} 
-                                                thousandSeparator={true} 
-                                                decimalScale={2}
-                                                prefix={'£'} />
-                                            </TableCell>
-                                            <TableCell classes={{body: classes.cellStyle}}>
-                                            <NumberFormat 
-                                                value={row.debit1/summaryDivisor1} 
-                                                displayType={'text'} 
-                                                thousandSeparator={true} 
-                                                decimalScale={2}
-                                                prefix={'£'} />
-                                            </TableCell>
-                                            <TableCell classes={{body: classes.cellStyle}}>
-                                            <NumberFormat 
-                                                value={row.net1/summaryDivisor1} 
-                                                displayType={'text'} 
-                                                thousandSeparator={true} 
-                                                decimalScale={2}
-                                                prefix={'£'} />
-                                            </TableCell>
-                                        </TableRow>
-                                        ))}
-                                    </TableBody>
-                                </Table>
-                            </Paper>
-                        </Grid>
-                        <Grid item xs={5}>
-                            <Paper>
-                                <Table classes={{root: classes.tableStyle}}>
-                                    <TableHead>
-                                        <TableRow>
-                                        <TableCell classes={{head: classes.headerStyle}} align='right'>Credit</TableCell>
-                                        <TableCell classes={{head: classes.headerStyle}} align='right'>Debit</TableCell>
-                                        <TableCell classes={{head: classes.headerStyle}} align='right'>Net</TableCell>
-                                        </TableRow>
-                                    </TableHead>
-                                    <TableBody>
-                                        {props.filteredBalancesGroups.map(row => (
-                                        <TableRow key={row.name}>
-                                            <TableCell classes={{body: classes.cellStyle2}}>
-                                            <NumberFormat 
-                                                value={row.credit2/summaryDivisor2} 
-                                                displayType={'text'} 
-                                                thousandSeparator={true} 
-                                                decimalScale={2}
-                                                prefix={'£'} />
-                                            </TableCell>
-                                            <TableCell classes={{body: classes.cellStyle2}}>
-                                            <NumberFormat 
-                                                value={row.debit2/summaryDivisor2} 
-                                                displayType={'text'} 
-                                                thousandSeparator={true} 
-                                                decimalScale={2}
-                                                prefix={'£'} />
-                                            </TableCell>
-                                            <TableCell classes={{body: classes.cellStyle2}}>
-                                            <NumberFormat 
-                                                value={row.net2/summaryDivisor2} 
-                                                displayType={'text'} 
-                                                thousandSeparator={true} 
-                                                decimalScale={2}
-                                                prefix={'£'} />
-                                            </TableCell>
-                                        </TableRow>
-                                        ))}
-                                    </TableBody>
-                                </Table>
-                            </Paper>
-                        </Grid>
-                    </Grid>
+                    <ExpansionPanel square expanded={expanded === 'currentPanel'} onChange={handleChange('currentPanel')}>
+                        <ExpansionPanelSummary>  {/*aria-controls="panel1d-content" id="panel1d-header">*/}
+                            <Typography>Current Balances</Typography>
+                        </ExpansionPanelSummary>
+                        <ExpansionPanelDetails>
+                            <CurrentBalances
+                                currentBalancesAccounts={props.currentBalancesAccounts}
+                                currentBalancesGroups={props.currentBalancesGroups}>
+                            </CurrentBalances>
+                        </ExpansionPanelDetails>
+                    </ExpansionPanel>
+                    <ExpansionPanel square expanded={expanded === 'accountsPanel'} onChange={handleChange('accountsPanel')}>
+                        <ExpansionPanelSummary aria-controls="panel2d-content" id="panel2d-header">
+                            <Typography>Accounts Summary</Typography>
+                        </ExpansionPanelSummary>
+                        <ExpansionPanelDetails>
+                            <ElementSummary
+                                elementType='Account'
+                                filteredBalances={props.filteredBalancesAccounts}
+                                summaryDivisor={summaryDivisor}>
+                            </ElementSummary>
+                        </ExpansionPanelDetails>
+                    </ExpansionPanel>
+                    <ExpansionPanel square expanded={expanded === 'groupsPanel'} onChange={handleChange('groupsPanel')}>
+                        <ExpansionPanelSummary aria-controls="panel3d-content" id="panel3d-header">
+                            <Typography>Groups Summary</Typography>
+                        </ExpansionPanelSummary>
+                        <ExpansionPanelDetails>
+                            <ElementSummary
+                                elementType='Group'
+                                filteredBalances={props.filteredBalancesGroups}
+                                summaryDivisor={summaryDivisor}>
+                            </ElementSummary>
+                        </ExpansionPanelDetails>
+                    </ExpansionPanel>
                 </Grid>
             </Grid>
         </Paper>

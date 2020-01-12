@@ -110,10 +110,13 @@ export default function ElementsGrid(props) {
 
     const gridOptions = {
         rowSelection: 'multiple',
+        suppressRowClickSelection:true,
         paginationAutoPageSize:true,
         pagination: true,
         columnDefs: props.columnDefs,
         multiSortKey: 'ctrl',
+        enableBrowserTooltips: true,
+        filter: true,
 
         frameworkComponents: {
             'numberCellRenderer': NumberCellRenderer,
@@ -131,12 +134,38 @@ export default function ElementsGrid(props) {
             'floatColumn': {
                 sortable: true,  
                 editable: true, 
-                filter: true, 
+                filter: 'agNumberColumnFilter',
                 resizable: true,
                 onCellValueChanged: ((eventCellChanged) => props.onEditedCell(elementType, eventCellChanged))
             },
+            'dateColumn': {
+                sortable: true,  
+                editable: true, 
+                resizable: true,
+                onCellValueChanged: ((eventCellChanged) => props.onEditedCell(elementType, eventCellChanged)),
+                filter:'agDateColumnFilter', filterParams:{
+                    comparator:function (filterLocalDateAtMidnight, cellValue){
+                        var dateAsString = cellValue;
+                        if (dateAsString == null) return -1;
+                        var dateParts  = dateAsString.split("/");
+                        var cellDate = new Date(Number(dateParts[2]), Number(dateParts[1]) - 1, Number(dateParts[0]));
+            
+                        if (filterLocalDateAtMidnight.getTime() === cellDate.getTime()) {
+                            return 0
+                        }
+            
+                        if (cellDate < filterLocalDateAtMidnight) {
+                            return -1;
+                        }
+            
+                        if (cellDate > filterLocalDateAtMidnight) {
+                            return 1;
+                        }
+                    },
+                    browserDatePicker: true
+                }
+            },
             'hiddenColumn': {hide: true},
-            // "dateColumn": {filter: 'agDateColumnFilter', filterParams: {comparator: myDateComparator}, suppressMenu:true}
         },
 
         // events

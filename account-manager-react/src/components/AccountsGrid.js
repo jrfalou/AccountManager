@@ -29,7 +29,7 @@ export default function AccountsGrid(props) {
       setModalCcy(props.currencies[0]);
     }
     setColumnDefs([
-      { headerName: 'Account', field: 'name', type: 'stringColumn', editable: false, checkboxSelection: true, sort: 'desc' },
+      { headerName: 'Account', field: 'name', type: 'stringColumn', editable: false, checkboxSelection: true, sort: 'asc' },
       { headerName: 'Currency', field: 'currency', type: 'stringColumn' },
       { headerName: 'Inception date', field: 'start_dt', type: 'stringColumn' },
       { headerName: 'Inception balance', field: 'start_balance', type: 'floatColumn' },

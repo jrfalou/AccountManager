@@ -51,26 +51,29 @@ export default function TransactionsGrid(props) {
       setModalGroup(props.groups[0].name);
     }
     setColumnDefs([
-      { headerName: 'Date', field: 'date', type: 'stringColumn', checkboxSelection: true, sort: 'desc' },
+      { headerName: 'Date', field: 'date', type: 'dateColumn', 
+        checkboxSelection: true, headerCheckboxSelection: true, headerCheckboxSelectionFilteredOnly: true, sort: 'desc' },
       { headerName: 'Account', field: 'account', type: 'stringColumn',
         cellEditor: 'agSelectCellEditor',
         cellEditorParams: {
           values: props.accounts.map( acc => { return acc.name } ),  
         } 
       },
-      { headerName: 'Description', field: 'description', type: 'stringColumn', maxWidth: 200 },
+      { headerName: 'Description', field: 'description', type: 'stringColumn', maxWidth: 200, tooltipField: 'description' },
       { headerName: 'Amount', field: 'amount', type: 'floatColumn',
         cellRenderer: 'numberCellRenderer', cellRendererParams: {
           decimalScale: 2, prefix: '£',
         },
         cellEditor: 'numberCellEditor',
+        cellStyle: params => { return params.value < 0 ? {color: 'green'} : null }
       },
       { headerName: 'Group', field: 'group', type: 'stringColumn',
         cellEditor: 'agSelectCellEditor',
         cellEditorParams: {
           values: props.groups.map( grp => { return grp.name } ),
             // values: ((props.groups && props.groups.length) ? props.groups.map( grp => { return grp.name } ) : ['nogroup']),
-        } 
+        },
+        cellStyle: params => { return params.value==='root_nogroup' ? {color: 'red'} : null }
       },
       { headerName: 'Origin', field: 'origin', type: 'stringColumn' },
       { headerName: 'Id', field:'id', type: 'hiddenColumn' },

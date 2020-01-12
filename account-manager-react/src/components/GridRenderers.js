@@ -1,6 +1,6 @@
 import React from 'react';
 
-import NumberFormat from 'react-number-format';
+import MyNumberFormat from './MyNumberFormat';
 
 export class NumberCellRenderer extends React.Component {
     // constructor(props) {
@@ -9,7 +9,7 @@ export class NumberCellRenderer extends React.Component {
 
     render() {
         // or access props using 'this'
-        return <NumberFormat 
+        return <MyNumberFormat 
             value={this.props.value} 
             displayType={'text'} 
             thousandSeparator={true} 
