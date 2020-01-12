@@ -8,8 +8,8 @@ import MoreVertIcon from '@material-ui/icons/MoreVert';
 import { makeStyles } from '@material-ui/core/styles';
 
 //import from my components
-import DataGrid from './MyDataGrid'
-import MyMenu from './MyMenu'
+import DataGrid from './DataGrid/MyDataGrid'
+import MyMenu from './Utils/MyMenu'
 
 //import other
 import moment from 'moment'

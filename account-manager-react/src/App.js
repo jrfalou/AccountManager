@@ -1,3 +1,5 @@
+// import 'devextreme/dist/css/dx.common.css';
+// import 'devextreme/dist/css/dx.light.css';
 //external libraries imports
 import React, { Component } from 'react'
 
@@ -189,13 +191,11 @@ class App extends Component {
   onGridCellChanged = (eltType, cellValueChanged) => {
       if (cellValueChanged.oldValue === cellValueChanged.newValue){
           return;
-      // }else{
-          // console.log('onGridCellChanged',cellValueChanged.oldValue,cellValueChanged.newValue,
-          //   typeof cellValueChanged.oldValue, typeof cellValueChanged.newValue)
       }
       
+      var selectedIds = cellValueChanged.api.getSelectedRows().map(row => row['id']);
       var editedElements = this.getAllList(eltType).filter(elt => {
-          return (elt.id === cellValueChanged.data.id);
+          return (selectedIds.includes(elt.id)) || (elt.id === cellValueChanged.data.id);
       });
       var editedIds = this.state.editedTransactionIds;
       editedElements.map(elt => {
@@ -203,10 +203,12 @@ class App extends Component {
           if (editedIds.indexOf(elt.id) < 0){
               editedIds.push(elt.id);
           }
+          elt[cellValueChanged.colDef.field] = cellValueChanged.newValue;
           return elt;
       });
       this.setState({
           editedTransactionIds: eltType === 'transactions' ? editedIds : this.state.editedTransactionIds,
+          allTransactions: this.state.allTransactions, //eltType === 'transactions' ? 
           editedAccountIds: eltType === 'accounts' ? editedIds : this.state.editedAccountIds,
           editedGroupIds: eltType === 'groups' ? editedIds : this.state.editedGroupIds,
       });
@@ -311,7 +313,7 @@ class App extends Component {
         <TabPanel value={this.state.selectedTab} index={0}>
           <Paper>
             <Grid container spacing={1} alignItems={'flex-start'}>
-              <Grid item xs={6}>
+              <Grid item xs={7}>
                 <TransactionsGrid 
                   hasFocus={this.state.selectedTab === 0}
                   elementType='transactions'
@@ -330,9 +332,10 @@ class App extends Component {
                   deleteDbElements={this.deleteDbElements}>
                 </TransactionsGrid>
               </Grid>
-              <Grid item xs={6}>
+              <Grid item xs={5}>
                 <TransactionsSummary 
                   currentBalancesAccounts={this.state.currentBalances[this.state.mainCcy]['accounts']}
+                  currentBalancesGroups={this.state.currentBalances[this.state.mainCcy]['groups']}
                   filteredBalancesAccounts={this.state.filteredBalances[this.state.mainCcy]['accounts']}
                   filteredBalancesGroups={this.state.filteredBalances[this.state.mainCcy]['groups']}
                   filterDates={this.state.filterPeriods}

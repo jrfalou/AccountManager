@@ -3,7 +3,7 @@ import { Paper, Table, TableHead, TableRow, TableCell, TableBody } from '@materi
 import Grid from '@material-ui/core/Grid';
 import { makeStyles } from '@material-ui/core/styles';
 
-import MyNumberFormat from './MyNumberFormat';
+import MyNumberFormat from './Utils/MyNumberFormat';
 
 export default function CurrentBalances(props){
 

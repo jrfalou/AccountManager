@@ -5,7 +5,7 @@ import { makeStyles } from '@material-ui/core/styles';
 
 import Demo from './MyPieChart'
 
-import MyNumberFormat from './MyNumberFormat';
+import MyNumberFormat from './Utils/MyNumberFormat';
 
 export default function ElementSummary(props){
   // [elementType, setElementType] = React.useState(props.elementType);

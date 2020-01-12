@@ -4,7 +4,7 @@ import React from 'react';
 import { MDBBtn } from "mdbreact";
 
 //import from my components
-import DataGrid from './MyDataGrid'
+import DataGrid from './DataGrid/MyDataGrid'
 
 //import other
 // import moment from 'moment'

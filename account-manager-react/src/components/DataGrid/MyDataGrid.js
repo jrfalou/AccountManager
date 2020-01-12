@@ -13,7 +13,7 @@ import { makeStyles } from '@material-ui/core/styles';
 import FormDialog from './AddElementForm'
 import {NumberCellRenderer} from './GridRenderers'
 import {NumberCellEditor} from './GridEditors'
-import MyMenu from './MyMenu'
+import MyMenu from '../Utils/MyMenu'
 
 //import from AgGrid
 import { AgGridReact } from 'ag-grid-react';

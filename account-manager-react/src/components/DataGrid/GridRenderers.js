@@ -1,6 +1,6 @@
 import React from 'react';
 
-import MyNumberFormat from './MyNumberFormat';
+import MyNumberFormat from '../Utils/MyNumberFormat';
 
 export class NumberCellRenderer extends React.Component {
     // constructor(props) {
