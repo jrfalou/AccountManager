@@ -1,20 +1,28 @@
-from flask import Flask, request, jsonify
-from flask_cors import CORS
 import json
 import itertools
+import subprocess
+from flask import Flask, request, jsonify
+from flask_cors import CORS
 
-from database_setup import Transaction, BankAccount, CostGroup
 import accounts_api as accountsApi
 import groups_api as groupsApi
 import transactions_api as transactionsApi
 import balances_api as balancesApi
+from database_setup import Transaction, BankAccount, CostGroup
+from utils import log_proxy, get_logger
 
 class FlaskApi:
     def __init__(self, debug_mode, session, fx_helper, groups_helper, accounts_helper, transactions_helper):
         self.app = Flask(__name__)
         self.app.debug = debug_mode
         self.app.config['JSON_SORT_KEYS'] = False
-        cors = CORS(self.app, resources={r"/*": {"origins": "http://localhost:3000"}})
+        cors = CORS(self.app,
+                    resources={
+                        r"/*": {
+                            "origins": [
+                                "http://localhost:3000",
+                                "http://192.168.0.23:3000"
+                            ]}})
 
         self.session = session
         self.fx_helper = fx_helper
@@ -57,6 +65,18 @@ class FlaskApi:
         @self.app.route('/accounts/refreshFromFile/all', methods=['GET','POST'])
         def refresh_all_accounts_from_files():
             if request.method == 'POST':
+                logger = get_logger(__name__, __file__)
+                onedrive_sync = subprocess.check_output('onedrive --synchronize', shell=True)
+                onedrive_sync = onedrive_sync.decode("utf-8").split('\n')
+                if len(onedrive_sync) > 3:
+                    for new_file in onedrive_sync[2:-1]:
+                        log_proxy('info', logger,
+                                '<refresh_all_accounts_from_files>',
+                                new_file)
+                else:
+                    log_proxy('info', logger,
+                            '<refresh_all_accounts_from_files>',
+                            'no onedrive update')
                 all_accounts = json.loads(self.accounts_helper.get_accounts_json().data)
                 for account in all_accounts['accounts']:
                     self.accounts_helper.refresh_account_from_file(

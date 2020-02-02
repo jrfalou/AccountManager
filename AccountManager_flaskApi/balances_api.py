@@ -1,7 +1,8 @@
 import datetime
-from flask import jsonify
 import pandas as pd
+from flask import jsonify
 from database_setup import Transaction, BankAccount, CostGroup
+from utils import log_proxy, get_logger
 
 class DateFilteredSummary:
     def __init__(self, start_balance, credit=0, debit=0):
@@ -106,13 +107,10 @@ def get_balances(fx_helper
     if params_json == '':
         params_json = get_default_balances_json()
     
-    #TMP
-    print(1, datetime.datetime.now())
+    logger = get_logger(__name__, __file__)
 
-    print('get_balances', get_type, params_json)
-
-    #TMP
-    print(2, datetime.datetime.now())
+    log_proxy('info', logger, '<get_balances>', get_type)
+    log_proxy('debug', logger, '<get_balances>', get_type, params_json)
 
     #1. get summary params
     accounts, groups, periods, currencies = get_summaries_params(params_json=params_json)
@@ -123,9 +121,6 @@ def get_balances(fx_helper
     if 'all' in groups:
         groups = [group.name for group in groups_helper.get_groups_list()]
 
-    #TMP
-    print(3, datetime.datetime.now())
-    
     #2. get all transactions as a dataframe based on filtered accounts and groups
     all_spendings_df = transactions_helper.transactions_df[(transactions_helper.transactions_df['account'].isin(accounts_list)) \
                                                         & (transactions_helper.transactions_df['group'].isin(groups))]
@@ -139,13 +134,7 @@ def get_balances(fx_helper
                                         & (periods_df['date'] <= accounts[account].end_date))]
     else:
         periods_df = [all_spendings_df[(all_spendings_df['date'] >= period[0]) & (all_spendings_df['date'] <= period[1])] for period in periods]
-  
-    # all_spendings_df[all_spendings_df['account']=='Santander_current'].to_csv('test.csv')
-    # print(periods_df[0][periods_df[0]['group']=='Rent'])
-
-    #TMP
-    print(4, datetime.datetime.now())
-    
+      
     #balances is a dictionary with currencies as keys, this will help on the client end
     #balances[ccy][0]: {accounts balances for ccy}
     #balances[ccy][1]: {groups balances for ccy}    
@@ -163,23 +152,14 @@ def get_balances(fx_helper
             get_type, 
             balances)
     
-    #TMP
-    print(5, datetime.datetime.now())
-                
     all_balances = {
         ccy: {
             'accounts': [get_period_summaries(a, balances[ccy][0][a]) for a in get_sorted_elts_from_dict(balances[ccy][0])],
             'groups': [get_period_summaries(a, balances[ccy][1][a]) for a in get_sorted_elts_from_dict(balances[ccy][1])],
         } for ccy in balances
     }
-
-    #TMP
-    print(6, datetime.datetime.now())
     
     fx_helper.memory_to_db()
-
-    #TMP
-    print(7, datetime.datetime.now())
 
     if get_type == 'all':
         return jsonify(allBalances= all_balances)
@@ -251,4 +231,3 @@ def get_balances_for_ccy(fx_helper, accounts_helper,
                 0, 
                 groups_df['credit_' + ccy].sum(), 
                 groups_df['debit_' + ccy].sum()))
-
