@@ -176,7 +176,7 @@ def get_balances_for_ccy(fx_helper, accounts_helper,
                             balances):
     if get_type == 'current':
         accounts_df = -periods_df.groupby('account').sum()['amount']
-        groups_df = periods_df.groupby('group')['credit_' + ccy, 'debit_' + ccy].sum()
+        groups_df = periods_df.groupby('group')[['credit_' + ccy, 'debit_' + ccy]].sum()
         total_accounts = 0
         for account in accounts_list:
             credit_amount = max(0, accounts_df.loc[account] if account in accounts_df.index else 0) \
@@ -204,8 +204,8 @@ def get_balances_for_ccy(fx_helper, accounts_helper,
             groups_df['debit_' + ccy].sum()))
     else:
         for period_i in range(len(periods)):
-            accounts_df = periods_df[period_i].groupby('account')['credit_' + ccy, 'debit_' + ccy].sum()
-            groups_df = periods_df[period_i].groupby('group')['credit_' + ccy, 'debit_' + ccy].sum()
+            accounts_df = periods_df[period_i].groupby('account')[['credit_' + ccy, 'debit_' + ccy]].sum()
+            groups_df = periods_df[period_i].groupby('group')[['credit_' + ccy, 'debit_' + ccy]].sum()
             for account in accounts_list:
                 if account in accounts_df.index:
                     balances[ccy][0][account].append(DateFilteredSummary(

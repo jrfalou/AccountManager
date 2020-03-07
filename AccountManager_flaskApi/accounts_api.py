@@ -108,108 +108,116 @@ class AccountsHelper:
                 path.basename(current_file))
         df = None
         duplicates = 0
-        if account_name.lower().find('santander') > -1:
-            df = pd.read_html(
-                current_file
-                , skiprows={0,1,4}
-                , header=1)[0]
-            df['amount'] = df.fillna('0').apply(
-                                            lambda row: -float(row['Money in'].replace('£','').replace(',','')) 
-                                            if row['Money Out']=='0' 
-                                            else float(row['Money Out'].replace('£','').replace(',',''))
-                                        , axis=1)
-            if 'Balance' not in df.columns:
-                df['Balance'] = -1 
-            df = df.rename(columns={ 'Balance': 'balance', 'Description': 'description' }) 
-            df = df[pd.notnull(df['Date'])]
-            df = df[df['description']!='INITIAL BALANCE']
-            date_format = '%d/%m/%Y'
-            if not utils.validate_date_format(df['Date'].iloc[1], date_format):
-                date_format = '%Y-%m-%d'
-            df['date'] = df.apply(lambda row: datetime.datetime.strptime(row['Date'], date_format).date(), axis=1)
-        elif account_name.lower().find('amex') > -1:
-            dateparse = lambda x: pd.datetime.strptime(x, '%d/%m/%Y')
-            df = pd.read_csv(
-                current_file, 
-                names=['date','reference','amount','description','process_date','balance'],
-                parse_dates = ['date'],
-                date_parser = dateparse)
-            df = df.fillna(-1.)
-            df['date'] = df.apply(lambda row: row['date'].date(), axis=1)
-        elif account_name.lower().find('nationwide') > -1:
-            dateparse = lambda x: datetime.datetime.strptime(x, '%d %b %Y')
-            df = pd.read_csv(
-                current_file,
-                parse_dates=['Date'],
-                date_parser = dateparse,
-                skiprows=[0,1,2,3], 
-                encoding = "ISO-8859-1")
-            df['amount'] = df.fillna('0').apply(
-                                            lambda row: -float(row['Paid in'].replace('£','').replace(',','')) 
-                                            if row['Paid out']=='0' 
-                                            else float(row['Paid out'].replace('£','').replace(',',''))
-                                        , axis=1)
-            df = df.rename(columns={'Date': 'date', 'Description': 'description', 'Balance': 'balance'})
-            df['date'] = df.apply(lambda row: row['date'].date(), axis=1)
-        elif account_name.lower().startswith('hl_'):
-            dateparse = lambda x: datetime.datetime.strptime(x, '%d/%m/%Y')
-            df = pd.read_csv(
-                current_file,  
-                parse_dates = ['Trade date'], 
-                date_parser = dateparse,
-                skiprows = [0,1,2,3,4], 
-                encoding = "ISO-8859-1")
-            df['balance'] = -1
-            df['Value (£)'] = -df['Value (£)']
-            df = df.rename(columns={'Trade date': 'date', 'Description': 'description', 'Value (£)': 'amount'})
-            df['date'] = df.apply(lambda row: row['date'].date(), axis=1)
-        elif account_name.lower().find('n26') > -1:
-            dateparse = lambda x: pd.datetime.strptime(x, '%Y-%m-%d')
-            df = pd.read_csv(
-                current_file, 
-                parse_dates = ['Date'],
-                date_parser = dateparse)
-            df['balance'] = -1 
-            df['Amount (EUR)'] = -df['Amount (EUR)']
-            df = df.rename(columns={ 'Date': 'date', 'Payee': 'description', 'Amount (EUR)': 'amount' }) 
-            df['date'] = df.apply(lambda row: row['date'].date(), axis=1)
-        elif account_name.lower().find('revolut') > -1:
-            dateparse = lambda x: pd.datetime.strptime(x, '%d %B %Y') \
-                if x[-4:].isdigit() \
-                else pd.datetime.strptime(x, '%d %B')
-            df = pd.read_csv(
-                current_file,
-                sep = ';',
-                parse_dates = ['Completed Date'],
-                date_parser = dateparse)
-            df = df.rename(columns={ ' Balance (EUR)': 'balance', 'Reference': 'description',
-                'Paid Out (EUR)': 'Money Out', 'Paid In (EUR)': 'Money In'}) 
-            df = df.rename(columns={ ' Balance (GBP)': 'balance', 
-                'Paid Out (GBP)': 'Money Out', 'Paid In (GBP)': 'Money In'}) 
-            df = df.rename(columns={ ' Balance (USD)': 'balance', 
-                'Paid Out (USD)': 'Money Out', 'Paid In (USD)': 'Money In'}) 
-            df['amount'] = df.fillna('0').apply(
-                lambda row: -float(str(row['Money In']).replace(',', '')) 
-                if row['Money Out']=='0' 
-                else float(str(row['Money Out']).replace(',', ''))
-                , axis=1)
-            df['date'] = df.apply(
-                lambda row: row['Completed Date'].date()
-                if row['Completed Date'].year != 1900
-                else datetime.datetime(
-                    datetime.datetime.now().year, 
-                    row['Completed Date'].month, 
-                    row['Completed Date'].day).date()
-                , axis=1)
-        elif account_name.lower().find('cynergy') > -1:
-            df = pd.read_excel(current_file, skiprows=[0,1,2,3,4,5,6])
-            df['amount'] = df.fillna('0').apply(
-                                            lambda row: -float(row['Paid in']) 
-                                            if row['Paid out']=='0' 
-                                            else float(row['Paid out'])
-                                        , axis=1)
-            df['date'] = df.apply(lambda row: datetime.datetime.strptime(row['Value'],'%d/%m/%y').date(), axis=1)
-            df = df.rename(columns={'Payment details': 'description', 'Balance': 'balance'})
+        try:
+            if account_name.lower().find('santander') > -1:
+                df = pd.read_html(
+                    current_file
+                    , skiprows={0,1,4}
+                    , header=1)[0]
+                df['amount'] = df.fillna('0').apply(
+                                                lambda row: -float(row['Money in'].replace('£','').replace(',','')) 
+                                                if row['Money Out']=='0' 
+                                                else float(row['Money Out'].replace('£','').replace(',',''))
+                                            , axis=1)
+                if 'Balance' not in df.columns:
+                    df['Balance'] = -1 
+                df = df.rename(columns={ 'Balance': 'balance', 'Description': 'description' }) 
+                df = df[pd.notnull(df['Date'])]
+                df = df[df['description']!='INITIAL BALANCE']
+                date_format = '%d/%m/%Y'
+                if not utils.validate_date_format(df['Date'].iloc[0], date_format):
+                    date_format = '%Y-%m-%d'
+                df['date'] = df.apply(lambda row: datetime.datetime.strptime(row['Date'], date_format).date(), axis=1)
+            elif account_name.lower().find('amex') > -1:
+                dateparse = lambda x: datetime.datetime.strptime(x, '%d/%m/%Y')
+                df = pd.read_csv(
+                    current_file, 
+                    names=['date','reference','amount','description','process_date','balance'],
+                    parse_dates = ['date'],
+                    date_parser = dateparse)
+                df = df.fillna(-1.)
+                df['date'] = df.apply(lambda row: row['date'].date(), axis=1)
+            elif account_name.lower().find('nationwide') > -1:
+                dateparse = lambda x: datetime.datetime.strptime(x, '%d %b %Y')
+                df = pd.read_csv(
+                    current_file,
+                    parse_dates=['Date'],
+                    date_parser = dateparse,
+                    skiprows=[0,1,2,3], 
+                    encoding = "ISO-8859-1")
+                df['amount'] = df.fillna('0').apply(
+                                                lambda row: -float(row['Paid in'].replace('£','').replace(',','')) 
+                                                if row['Paid out']=='0' 
+                                                else float(row['Paid out'].replace('£','').replace(',',''))
+                                            , axis=1)
+                df = df.rename(columns={'Date': 'date', 'Description': 'description', 'Balance': 'balance'})
+                df['date'] = df.apply(lambda row: row['date'].date(), axis=1)
+            elif account_name.lower().startswith('hl_'):
+                dateparse = lambda x: datetime.datetime.strptime(x, '%d/%m/%Y')
+                df = pd.read_csv(
+                    current_file,  
+                    parse_dates = ['Trade date'], 
+                    date_parser = dateparse,
+                    skiprows = [0,1,2,3,4], 
+                    encoding = "ISO-8859-1")
+                df['balance'] = -1
+                df['Value (£)'] = -df['Value (£)']
+                df = df.rename(columns={'Trade date': 'date', 'Description': 'description', 'Value (£)': 'amount'})
+                df['date'] = df.apply(lambda row: row['date'].date(), axis=1)
+            elif account_name.lower().find('n26') > -1:
+                dateparse = lambda x: datetime.datetime.strptime(x, '%Y-%m-%d')
+                df = pd.read_csv(
+                    current_file, 
+                    parse_dates = ['Date'],
+                    date_parser = dateparse)
+                df['balance'] = -1 
+                df['Amount (EUR)'] = -df['Amount (EUR)']
+                df = df.rename(columns={ 'Date': 'date', 'Payee': 'description', 'Amount (EUR)': 'amount' }) 
+                df['date'] = df.apply(lambda row: row['date'].date(), axis=1)
+            elif account_name.lower().find('revolut') > -1:
+                dateparse = lambda x: datetime.datetime.strptime(x, '%d %B %Y') \
+                    if x[-4:].isdigit() \
+                    else datetime.datetime.strptime(x, '%d %B')
+                df = pd.read_csv(
+                    current_file,
+                    sep = ';',
+                    parse_dates = ['Completed Date'],
+                    date_parser = dateparse)
+                df = df.rename(columns={ ' Balance (EUR)': 'balance', 'Reference': 'description',
+                    'Paid Out (EUR)': 'Money Out', 'Paid In (EUR)': 'Money In'}) 
+                df = df.rename(columns={ ' Balance (GBP)': 'balance', 
+                    'Paid Out (GBP)': 'Money Out', 'Paid In (GBP)': 'Money In'}) 
+                df = df.rename(columns={ ' Balance (USD)': 'balance', 
+                    'Paid Out (USD)': 'Money Out', 'Paid In (USD)': 'Money In'}) 
+                df['amount'] = df.fillna('0').apply(
+                    lambda row: -float(str(row['Money In']).replace(',', '')) 
+                    if row['Money Out']=='0' 
+                    else float(str(row['Money Out']).replace(',', ''))
+                    , axis=1)
+                df['date'] = df.apply(
+                    lambda row: row['Completed Date'].date()
+                    if row['Completed Date'].year != 1900
+                    else datetime.datetime(
+                        datetime.datetime.now().year, 
+                        row['Completed Date'].month, 
+                        row['Completed Date'].day).date()
+                    , axis=1)
+            elif account_name.lower().find('cynergy') > -1:
+                df = pd.read_excel(current_file, skiprows=[0,1,2,3,4,5,6])
+                df['amount'] = df.fillna('0').apply(
+                                                lambda row: -float(row['Paid in']) 
+                                                if row['Paid out']=='0' 
+                                                else float(row['Paid out'])
+                                            , axis=1)
+                df['date'] = df.apply(lambda row: datetime.datetime.strptime(row['Value'],'%d/%m/%y').date(), axis=1)
+                df = df.rename(columns={'Payment details': 'description', 'Balance': 'balance'})
+        except:
+            df = None
+            utils.log_proxy('exception', self.logger,
+                '<get_transactions_from_file>',
+                account_name,
+                path.basename(current_file))
+
 
         if df is not None:
             df['uniq_ref'] = account_name + '_' + df['date'].astype(str) + '_' \

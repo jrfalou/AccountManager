@@ -19,23 +19,26 @@ def log_proxy(level, logger, *args):
         logger.debug(log_str)
     elif level == 'error':
         logger.error(log_str)
+    elif level == 'exception':
+        logger.exception(log_str)
 
 def get_logger(module_name, module_path):
     logger = logging.getLogger(module_name)
     logger.propagate = False
     
-    formatter = logging.Formatter('%(asctime)s - [%(levelname)s] - %(name)s - %(message)s',
-                                datefmt='%d-%b-%y %H:%M:%S')
-    
-    d_handler = logging.FileHandler(os.path.dirname(module_path) + '/app_debug.log')
-    d_handler.setLevel(logging.DEBUG)
-    d_handler.setFormatter(formatter)
-    logger.addHandler(d_handler)
-    
-    i_handler = logging.FileHandler(os.path.dirname(module_path) + '/app_info.log')
-    i_handler.setLevel(logging.INFO)
-    i_handler.setFormatter(formatter)
-    logger.addHandler(i_handler)
+    if len(logger.handlers) == 0:
+        formatter = logging.Formatter('%(asctime)s - [%(levelname)s] - %(name)s - %(message)s',
+                                    datefmt='%d-%b-%y %H:%M:%S')
+        
+        d_handler = logging.FileHandler(os.path.dirname(module_path) + '/app_debug.log')
+        d_handler.setLevel(logging.DEBUG)
+        d_handler.setFormatter(formatter)
+        logger.addHandler(d_handler)
+        
+        i_handler = logging.FileHandler(os.path.dirname(module_path) + '/app_info.log')
+        i_handler.setLevel(logging.INFO)
+        i_handler.setFormatter(formatter)
+        logger.addHandler(i_handler)
     
     return logger
 

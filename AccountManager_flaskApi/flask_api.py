@@ -66,7 +66,7 @@ class FlaskApi:
         def refresh_all_accounts_from_files():
             if request.method == 'POST':
                 logger = get_logger(__name__, __file__)
-                onedrive_sync = subprocess.check_output('onedrive --synchronize', shell=True)
+                onedrive_sync = subprocess.check_output('/usr/local/bin/onedrive --synchronize', shell=True)
                 onedrive_sync = onedrive_sync.decode("utf-8").split('\n')
                 if len(onedrive_sync) > 3:
                     for new_file in onedrive_sync[2:-1]:
