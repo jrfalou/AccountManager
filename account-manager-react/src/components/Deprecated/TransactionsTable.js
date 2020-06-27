@@ -133,7 +133,7 @@ export default function TransactionsTable(props) {
             displayType={'text'} 
             thousandSeparator={true} 
             decimalScale={2}
-            prefix={'£'} />;    
+            prefix={'£ '} />;    
     }
 
     const onInsertToggle = () => {

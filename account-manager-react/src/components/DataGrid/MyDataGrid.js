@@ -264,7 +264,7 @@ export default function ElementsGrid(props) {
                 </Paper>
             </div>
             <div 
-                className="ag-theme-balham"
+                className="ag-theme-balham-dark" //"ag-theme-balham"
                 style={{ 
                 height: '600px', 
                 /*width: '600px'*/ }} 

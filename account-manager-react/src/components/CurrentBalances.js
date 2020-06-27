@@ -101,7 +101,7 @@ export default function CurrentBalances(props){
                     displayType={'text'} 
                     thousandSeparator={true} 
                     decimalScale={2}
-                    prefix={'£'} />
+                    prefix={props.getCurrencyPrefix(row.name)} />
                   </TableCell>
                 </TableRow>
               ))}
@@ -119,18 +119,18 @@ export default function CurrentBalances(props){
               </TableRow>
             </TableHead>
             <TableBody>
-              {props.currentBalancesGroups.map(row => (
+              {props.currentBalancesGroupMaster.map(row => (
                 <TableRow key={row.name}>
                   <TableCell classes={{body: classes.rowIdxStyle}}>
                     {row.name}
                   </TableCell>
                   <TableCell classes={{body: classes.cellStyle}}>
                   <MyNumberFormat 
-                    value={row.net1} 
+                    value={row.total} 
                     displayType={'text'} 
                     thousandSeparator={true} 
                     decimalScale={2}
-                    prefix={'£'} />
+                    prefix={'£ '} />
                   </TableCell>
                 </TableRow>
               ))}

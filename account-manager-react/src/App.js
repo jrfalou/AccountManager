@@ -45,6 +45,7 @@ class App extends Component {
       ],
       supportedCurrencies: ['EUR','GBP','USD'],
       selectedTab:0,
+      accountToCcyPrefix:{'Total': '£ '}
     }
   }
 
@@ -72,6 +73,31 @@ class App extends Component {
     return editedIds;
   }
 
+  getCurrencyPrefix = (accountName) => {
+    if (this.state.allAccounts === null){
+      return '';
+    } else if (!(accountName in this.state.accountToCcyPrefix)){
+      var ccy = '';
+      for (var accId in this.state.allAccounts){
+        if (this.state.allAccounts[accId]['name'] === accountName){
+          ccy = this.state.allAccounts[accId]['currency'];
+          break;
+        }
+      }
+      var ccyMap = {
+        'EUR': '€ ',
+        'GBP': '£ ',
+        'USD': '$ '
+      };
+      var newMap = this.state.accountToCcyPrefix;
+      newMap[accountName] = ccyMap[ccy];
+      this.setState({
+        accountToCcyPrefix: newMap,
+      });
+    }
+    return this.state.accountToCcyPrefix[accountName];
+  }
+
   //#region fetch from/to flask distant Api
   doFetchAll(){
     this.doFetch('all_db');
@@ -88,7 +114,8 @@ class App extends Component {
   }
 
   doFetch = (fetchType) => {
-    var mainPath = "http://localhost:4996/";
+    // var mainPath = "http://localhost:4996/";
+    var mainPath = "http://192.168.0.45:4996/";
     var fullPath = mainPath.concat(fetchType);
     
     fetch(fullPath)
@@ -127,7 +154,7 @@ class App extends Component {
         }
       },
       (error) => {
-        console.log('ERROR');
+        console.log('ERROR fetch', error);
         this.setState({
           //isLoaded: false,
           // error
@@ -138,7 +165,8 @@ class App extends Component {
   }
 
   doPost = (fetchType, elements) => {
-    var mainPath = "http://localhost:4996/";
+    // var mainPath = "http://localhost:4996/";
+    var mainPath = "http://192.168.0.45:4996/";
     var fullPath = mainPath.concat(fetchType);
     
     fetch(fullPath, {
@@ -169,7 +197,7 @@ class App extends Component {
       }
     )
     .catch((error) => {
-      console.error(error);
+      console.error('ERROR post', error);
     });
   }
   //#endregion
@@ -313,11 +341,12 @@ class App extends Component {
         <TabPanel value={this.state.selectedTab} index={0}>
           <Paper>
             <Grid container spacing={1} alignItems={'flex-start'}>
-              <Grid item xs={7}>
+              <Grid item xs={6}>
                 <TransactionsGrid 
                   hasFocus={this.state.selectedTab === 0}
                   elementType='transactions'
                   //AgGrid props
+                  getCurrencyPrefix={this.getCurrencyPrefix}
                   transactions={this.state.allTransactions}
                   onEditedCell={this.onGridCellChanged}
                   accounts={this.state.allAccounts}
@@ -332,8 +361,10 @@ class App extends Component {
                   deleteDbElements={this.deleteDbElements}>
                 </TransactionsGrid>
               </Grid>
-              <Grid item xs={5}>
+              <Grid item xs={6}>
                 <TransactionsSummary 
+                  groups={this.state.allGroups}
+                  getCurrencyPrefix={this.getCurrencyPrefix}
                   currentBalancesAccounts={this.state.currentBalances[this.state.mainCcy]['accounts']}
                   currentBalancesGroups={this.state.currentBalances[this.state.mainCcy]['groups']}
                   filteredBalancesAccounts={this.state.filteredBalances[this.state.mainCcy]['accounts']}
