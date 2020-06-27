@@ -6,17 +6,21 @@ from glob import glob
 from flask import jsonify
 from sqlalchemy import func
 
-from database_setup import BankAccount, Transaction
 import utils
+from database_setup import BankAccount, Transaction
 import balances_api as balancesApi
 
 class AccountsHelper:
     def __init__(self, session):
         self.accounts_db = {}
         self.session = session
+        self.logger = utils.get_logger(__name__, __file__)
         accounts = self.session.query(BankAccount).all()
         for account in accounts:
             self.accounts_db[account.name] = account
+        utils.log_proxy('info', self.logger,
+                '<init>',
+                'accounts_db', len(self.accounts_db), 'entries')
 
     def __str__(self):
         accounts = [(account[1].name, ) for account in self.accounts_db.items()]
@@ -62,7 +66,10 @@ class AccountsHelper:
             insertedAccounts.append(account)
             self.session.add(account)
         self.session.commit()
-        print('INFO','<insert_accounts>', 'added accounts', insertedAccounts)
+        utils.log_proxy('info', self.logger,
+                '<insert_accounts>',
+                'added accounts',
+                insertedAccounts)
 
     def get_account_current_balances(self, fx_helper, groups_helper, transactions_helper):
         params_json = {
@@ -95,102 +102,122 @@ class AccountsHelper:
             get_type='current')
     
     def get_transactions_from_file(self, account_name, account_uniq_references, current_file):
-        print('INFO', '<get_transactions_from_file>', account_name, current_file)
+        utils.log_proxy('info', self.logger,
+                '<get_transactions_from_file>',
+                account_name,
+                path.basename(current_file))
         df = None
         duplicates = 0
-        if account_name.lower().find('santander') > -1:
-            df = pd.read_html(
-                current_file
-                , skiprows={0,1,4}
-                , header=1)[0]
-            df['amount'] = df.fillna('0').apply(
-                                            lambda row: -float(row['Money in'].replace('£','').replace(',','')) 
-                                            if row['Money Out']=='0' 
-                                            else float(row['Money Out'].replace('£','').replace(',',''))
-                                        , axis=1)
-            if 'Balance' not in df.columns:
-                df['Balance'] = -1 
-            df = df.rename(columns={ 'Balance': 'balance', 'Description': 'description' }) 
-            df = df[pd.notnull(df['Date'])]
-            df = df[df['description']!='INITIAL BALANCE']
-            date_format = '%d/%m/%Y'
-            if not utils.validate_date_format(df['Date'].iloc[1], date_format):
-                date_format = '%Y-%m-%d'
-            df['date'] = df.apply(lambda row: datetime.datetime.strptime(row['Date'], date_format).date(), axis=1)
-        elif account_name.lower().find('amex') > -1:
-            dateparse = lambda x: pd.datetime.strptime(x, '%d/%m/%Y')
-            df = pd.read_csv(
-                current_file, 
-                names=['date','reference','amount','description','process_date','balance'],
-                parse_dates = ['date'],
-                date_parser = dateparse)
-            df = df.fillna(-1.)
-            df['date'] = df.apply(lambda row: row['date'].date(), axis=1)
-        elif account_name.lower().find('nationwide') > -1:
-            dateparse = lambda x: datetime.datetime.strptime(x, '%d %b %Y')
-            df = pd.read_csv(
-                current_file,
-                parse_dates=['Date'],
-                date_parser = dateparse,
-                skiprows=[0,1,2,3], 
-                encoding = "ISO-8859-1")
-            df['amount'] = df.fillna('0').apply(
-                                            lambda row: -float(row['Paid in'].replace('£','').replace(',','')) 
-                                            if row['Paid out']=='0' 
-                                            else float(row['Paid out'].replace('£','').replace(',',''))
-                                        , axis=1)
-            df = df.rename(columns={'Date': 'date', 'Description': 'description', 'Balance': 'balance'})
-            df['date'] = df.apply(lambda row: row['date'].date(), axis=1)
-        elif account_name.lower().startswith('hl_'):
-            dateparse = lambda x: datetime.datetime.strptime(x, '%d/%m/%Y')
-            df = pd.read_csv(
-                current_file,  
-                parse_dates = ['Trade date'], 
-                date_parser = dateparse,
-                skiprows = [0,1,2,3,4], 
-                encoding = "ISO-8859-1")
-            df['balance'] = -1
-            df['Value (£)'] = -df['Value (£)']
-            df = df.rename(columns={'Trade date': 'date', 'Description': 'description', 'Value (£)': 'amount'})
-            df['date'] = df.apply(lambda row: row['date'].date(), axis=1)
-        elif account_name.lower().find('n26') > -1:
-            dateparse = lambda x: pd.datetime.strptime(x, '%Y-%m-%d')
-            df = pd.read_csv(
-                current_file, 
-                parse_dates = ['Date'],
-                date_parser = dateparse)
-            df['balance'] = -1 
-            df['Amount (EUR)'] = -df['Amount (EUR)']
-            df = df.rename(columns={ 'Date': 'date', 'Payee': 'description', 'Amount (EUR)': 'amount' }) 
-            df['date'] = df.apply(lambda row: row['date'].date(), axis=1)
-        elif account_name.lower().find('revolut') > -1:
-            dateparse = lambda x: pd.datetime.strptime(x, '%d %B %Y') \
-                if x[-4:].isdigit() \
-                else pd.datetime.strptime(x, '%d %B')
-            df = pd.read_csv(
-                current_file,
-                sep = ';',
-                parse_dates = ['Completed Date'],
-                date_parser = dateparse)
-            df = df.rename(columns={ ' Balance (EUR)': 'balance', 'Reference': 'description',
-                'Paid Out (EUR)': 'Money Out', 'Paid In (EUR)': 'Money In'}) 
-            df = df.rename(columns={ ' Balance (GBP)': 'balance', 
-                'Paid Out (GBP)': 'Money Out', 'Paid In (GBP)': 'Money In'}) 
-            df = df.rename(columns={ ' Balance (USD)': 'balance', 
-                'Paid Out (USD)': 'Money Out', 'Paid In (USD)': 'Money In'}) 
-            df['amount'] = df.fillna('0').apply(
-                lambda row: -float(str(row['Money In']).replace(',', '')) 
-                if row['Money Out']=='0' 
-                else float(str(row['Money Out']).replace(',', ''))
-                , axis=1)
-            df['date'] = df.apply(
-                lambda row: row['Completed Date'].date()
-                if row['Completed Date'].year != 1900
-                else datetime.datetime(
-                    datetime.datetime.now().year, 
-                    row['Completed Date'].month, 
-                    row['Completed Date'].day).date()
-                , axis=1)
+        try:
+            if account_name.lower().find('santander') > -1:
+                df = pd.read_html(
+                    current_file
+                    , skiprows={0,1,4}
+                    , header=1)[0]
+                df['amount'] = df.fillna('0').apply(
+                                                lambda row: -float(row['Money in'].replace('£','').replace(',','')) 
+                                                if row['Money Out']=='0' 
+                                                else float(row['Money Out'].replace('£','').replace(',',''))
+                                            , axis=1)
+                if 'Balance' not in df.columns:
+                    df['Balance'] = -1 
+                df = df.rename(columns={ 'Balance': 'balance', 'Description': 'description' }) 
+                df = df[pd.notnull(df['Date'])]
+                df = df[df['description']!='INITIAL BALANCE']
+                date_format = '%d/%m/%Y'
+                if not utils.validate_date_format(df['Date'].iloc[0], date_format):
+                    date_format = '%Y-%m-%d'
+                df['date'] = df.apply(lambda row: datetime.datetime.strptime(row['Date'], date_format).date(), axis=1)
+            elif account_name.lower().find('amex') > -1:
+                dateparse = lambda x: datetime.datetime.strptime(x, '%d/%m/%Y')
+                df = pd.read_csv(
+                    current_file, 
+                    names=['date','reference','amount','description','process_date','balance'],
+                    parse_dates = ['date'],
+                    date_parser = dateparse)
+                df = df.fillna(-1.)
+                df['date'] = df.apply(lambda row: row['date'].date(), axis=1)
+            elif account_name.lower().find('nationwide') > -1:
+                dateparse = lambda x: datetime.datetime.strptime(x, '%d %b %Y')
+                df = pd.read_csv(
+                    current_file,
+                    parse_dates=['Date'],
+                    date_parser = dateparse,
+                    skiprows=[0,1,2,3], 
+                    encoding = "ISO-8859-1")
+                df['amount'] = df.fillna('0').apply(
+                                                lambda row: -float(row['Paid in'].replace('£','').replace(',','')) 
+                                                if row['Paid out']=='0' 
+                                                else float(row['Paid out'].replace('£','').replace(',',''))
+                                            , axis=1)
+                df = df.rename(columns={'Date': 'date', 'Description': 'description', 'Balance': 'balance'})
+                df['date'] = df.apply(lambda row: row['date'].date(), axis=1)
+            elif account_name.lower().startswith('hl_'):
+                dateparse = lambda x: datetime.datetime.strptime(x, '%d/%m/%Y')
+                df = pd.read_csv(
+                    current_file,  
+                    parse_dates = ['Trade date'], 
+                    date_parser = dateparse,
+                    skiprows = [0,1,2,3,4], 
+                    encoding = "ISO-8859-1")
+                df['balance'] = -1
+                df['Value (£)'] = -df['Value (£)']
+                df = df.rename(columns={'Trade date': 'date', 'Description': 'description', 'Value (£)': 'amount'})
+                df['date'] = df.apply(lambda row: row['date'].date(), axis=1)
+            elif account_name.lower().find('n26') > -1:
+                dateparse = lambda x: datetime.datetime.strptime(x, '%Y-%m-%d')
+                df = pd.read_csv(
+                    current_file, 
+                    parse_dates = ['Date'],
+                    date_parser = dateparse)
+                df['balance'] = -1 
+                df['Amount (EUR)'] = -df['Amount (EUR)']
+                df = df.rename(columns={ 'Date': 'date', 'Payee': 'description', 'Amount (EUR)': 'amount' }) 
+                df['date'] = df.apply(lambda row: row['date'].date(), axis=1)
+            elif account_name.lower().find('revolut') > -1:
+                dateparse = lambda x: datetime.datetime.strptime(x, '%d %B %Y') \
+                    if x[-4:].isdigit() \
+                    else datetime.datetime.strptime(x, '%d %B')
+                df = pd.read_csv(
+                    current_file,
+                    sep = ';',
+                    parse_dates = ['Completed Date'],
+                    date_parser = dateparse)
+                df = df.rename(columns={ ' Balance (EUR)': 'balance', 'Reference': 'description',
+                    'Paid Out (EUR)': 'Money Out', 'Paid In (EUR)': 'Money In'}) 
+                df = df.rename(columns={ ' Balance (GBP)': 'balance', 
+                    'Paid Out (GBP)': 'Money Out', 'Paid In (GBP)': 'Money In'}) 
+                df = df.rename(columns={ ' Balance (USD)': 'balance', 
+                    'Paid Out (USD)': 'Money Out', 'Paid In (USD)': 'Money In'}) 
+                df['amount'] = df.fillna('0').apply(
+                    lambda row: -float(str(row['Money In']).replace(',', '')) 
+                    if row['Money Out']=='0' 
+                    else float(str(row['Money Out']).replace(',', ''))
+                    , axis=1)
+                df['date'] = df.apply(
+                    lambda row: row['Completed Date'].date()
+                    if row['Completed Date'].year != 1900
+                    else datetime.datetime(
+                        datetime.datetime.now().year, 
+                        row['Completed Date'].month, 
+                        row['Completed Date'].day).date()
+                    , axis=1)
+            elif account_name.lower().find('cynergy') > -1:
+                df = pd.read_excel(current_file, skiprows=[0,1,2,3,4,5,6])
+                df['amount'] = df.fillna('0').apply(
+                                                lambda row: -float(row['Paid in']) 
+                                                if row['Paid out']=='0' 
+                                                else float(row['Paid out'])
+                                            , axis=1)
+                df['date'] = df.apply(lambda row: datetime.datetime.strptime(row['Value'],'%d/%m/%y').date(), axis=1)
+                df = df.rename(columns={'Payment details': 'description', 'Balance': 'balance'})
+        except:
+            df = None
+            utils.log_proxy('exception', self.logger,
+                '<get_transactions_from_file>',
+                account_name,
+                path.basename(current_file))
+
 
         if df is not None:
             df['uniq_ref'] = account_name + '_' + df['date'].astype(str) + '_' \
@@ -221,42 +248,66 @@ class AccountsHelper:
                 list_of_files = list_of_files[:1]
                 file_year = int(time.ctime(path.getctime(list_of_files[0]))[-4:])
                 if file_year != datetime.datetime.now().year:
-                    print('INFO','<get_transactions_from_files>', account_name,'no valid file to import')
+                    utils.log_proxy('info', self.logger,
+                            '<get_transactions_from_files>',
+                            account_name,
+                            'no valid file to import')
                     return full_df
 
-            print('INFO','<get_transactions_from_files>', account_name, list_of_files)
+            utils.log_proxy('debug', self.logger,
+                    '<get_transactions_from_files>',
+                    account_name,
+                    list_of_files)
             account_uniq_references = transactions_helper.get_uniq_references()
             for current_file in list_of_files:
                 tmp_df, duplicates = self.get_transactions_from_file(account_name
                                                                 , account_uniq_references
                                                                 , current_file)
                 if tmp_df is None:
-                    print('INFO','No transactions in file', current_file, 'for account', account_name)
+                    utils.log_proxy('info', self.logger,
+                            '<get_transactions_from_files>',
+                            'No transactions in file',
+                            current_file,
+                            'for account',
+                            account_name)
                     break
                 else: #merge with full_df
                     if (len(tmp_df) == duplicates):
-                        print('INFO', 'file is a complete duplicate, will stop processing file for account', account_name)
+                        utils.log_proxy('info', self.logger,
+                                '<get_transactions_from_files>',
+                                'file is a complete duplicate,',
+                                'will stop processing file for account',
+                                account_name)
                         break
                     else:
                         full_df = self.merge_transactions_df(full_df, tmp_df)
         else:
-            print('INFO','No transactions file for account', account_name)
+            utils.log_proxy('info', self.logger,
+                    '<get_transactions_from_files>',
+                    'No transactions file for account',
+                    account_name)
         return full_df
 
     def refresh_account_from_file(self, account, transactions_helper):
-        print('INFO','<refresh_account_from_file>', account)
+        utils.log_proxy('info', self.logger,
+                '<refresh_account_from_file>',
+                account)
         new_transactions = []
         next_transaction_id = transactions_helper.get_next_id()
         if account['data_origin'] == 'file':
-            if path.exists(account['data_path']):
+            data_path = path.expanduser('~') + '/' + utils.get_path(account['data_path'])
+            if path.exists(data_path):
                 account_name = account['name']
-                list_of_files = glob(account['data_path'] + '/*')
+                list_of_files = glob(data_path + '/*')
                 df = self.get_transactions_from_files(
                     account_name=account_name, 
                     transactions_helper=transactions_helper, 
                     list_of_files=list_of_files)
                 if df.empty:
-                    print('INFO', '<refresh_account_from_file>', 'DataFrame of transactions to import is empty for account', account_name)
+                    utils.log_proxy('info', self.logger,
+                            '<refresh_account_from_file>',
+                            'DataFrame of transactions to import is empty for account',
+                            account_name)
                     return
                 for _, row in df.iterrows():
                     transaction = Transaction(

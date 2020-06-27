@@ -1,8 +1,9 @@
 import datetime
+import pandas as pd
 from flask import jsonify
 from sqlalchemy import desc
 from database_setup import Transaction
-import pandas as pd
+from utils import log_proxy, get_logger
 
 class TransactionsHelper:
     def __init__(self, session, fx_helper, accounts_helper, supported_currencies):
@@ -12,11 +13,15 @@ class TransactionsHelper:
         self.accounts_helper = accounts_helper
         self.supported_currencies = supported_currencies
         self.transactions_df = pd.DataFrame()
+        self.logger = get_logger(__name__, __file__)
         self.update_transactions_df_from_db()
-        # print(self.transactions_df[self.transactions_df['group']=='Rent'])
         transactions = self.session.query(Transaction).all()
         for transaction in transactions:
             self.transactions_db[transaction.id] = transaction
+        log_proxy('info', self.logger,
+                '<init>',
+                'transactions_df', len(self.transactions_df), 'entries',
+                'transactions_db', len(self.transactions_db), 'entries')
 
     def update_transactions_df_from_db(self):
         self.transactions_df = pd.read_sql(self.session.query(Transaction).statement, self.session.bind)
@@ -26,7 +31,11 @@ class TransactionsHelper:
         if new_transactions.empty:
             return
 
-        # self.compute_credit_debit_df(new_transactions)
+        log_proxy('info', self.logger,
+                '<update_transactions_df_from_list>',
+                'mode:', update_type,
+                len(new_transactions), 'entries')
+
         if update_type == 'update':
             self.transactions_df.update(new_transactions)
         elif update_type == 'insert':
@@ -99,7 +108,7 @@ class TransactionsHelper:
                 transaction.origin = newItem.origin
                 transaction.description = newItem.description
                 transaction.amount = float(newItem.amount)
-                transaction.date = newItem.date #datetime.datetime.strptime(newItem.date, '%Y-%m-%d').date()
+                transaction.date = newItem.date
                 transaction.group = newItem.group
                 update_transactions[self.transactions_df[self.transactions_df['id']==newItem.id].index[0]] = \
                     self.complete_transaction_with_ccy(transaction)
@@ -110,10 +119,9 @@ class TransactionsHelper:
                     origin = newItem.origin,
                     description = newItem.description,
                     amount = float(newItem.amount),
-                    date = newItem.date, #datetime.datetime.strptime(newItem.date, '%Y-%m-%d').date(),
+                    date = newItem.date,
                     group = newItem.group,
-                    uniq_ref = newItem.uniq_ref, #newItem.account + '_' + str(newItem.date) + '_' + newItem.description
-                                    #+ '_' + str(newItem.amount),
+                    uniq_ref = newItem.uniq_ref
                 ) 
                 insert_transactions[transaction.id-1] = self.complete_transaction_with_ccy(transaction)
             self.transactions_db[transaction.id] = transaction
