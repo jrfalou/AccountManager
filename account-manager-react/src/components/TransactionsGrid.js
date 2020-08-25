@@ -23,6 +23,7 @@ export default function TransactionsGrid(props) {
 
   //grid column definitions
   const [columnDefs, setColumnDefs] = React.useState(null);
+  const getCurrencyPrefix = props.getCurrencyPrefix
 
   //grid search value
   const [searchValue, setSearchValue] = React.useState();
@@ -60,12 +61,23 @@ export default function TransactionsGrid(props) {
         } 
       },
       { headerName: 'Description', field: 'description', type: 'stringColumn', maxWidth: 200, tooltipField: 'description' },
-      { headerName: 'Amount', field: 'amount', type: 'floatColumn',
+      { headerName: 'Amount_', field: 'amount', type: 'hiddenColumn',  // 'floatColumn',
         cellRenderer: 'numberCellRenderer', cellRendererParams: {
-          decimalScale: 2, prefix: '£',
+          decimalScale: 2, prefix: '£ '
         },
         cellEditor: 'numberCellEditor',
         cellStyle: params => { return params.value < 0 ? {color: 'green'} : null }
+      },
+      { headerNAme: 'Amount', field: 'myamount', type: 'stringColumn', 
+        valueGetter: function(params) {
+          return (getCurrencyPrefix(params.data.account) + params.data.amount);
+        },
+        valueSetter: function(params) {
+            params.data.amount = params.newValue;
+            return true;
+        },
+        cellEditor: 'numberCellEditor',
+        cellStyle: params => { return parseFloat(params.value.split(' ')[1]) < 0 ? {color: 'green'} : null }
       },
       { headerName: 'Group', field: 'group', type: 'stringColumn',
         cellEditor: 'agSelectCellEditor',
@@ -75,11 +87,11 @@ export default function TransactionsGrid(props) {
         },
         cellStyle: params => { return params.value==='root_nogroup' ? {color: 'red'} : null }
       },
-      { headerName: 'Origin', field: 'origin', type: 'stringColumn' },
+      { headerName: 'Origin', field: 'origin', type: 'hiddenColumn' },
       { headerName: 'Id', field:'id', type: 'hiddenColumn' },
-      { headerName: 'Edited', field: 'edited', type: 'hiddenColumn' },
+      { headerName: 'Edited', field: 'edited', type: 'hiddenColumn' }
     ]);
-  }, [props.groups, props.accounts, modalAccount, modalGroup]);
+  }, [props.groups, props.accounts, getCurrencyPrefix, modalAccount, modalGroup]);
 
   const getDeletableRows = selectedRows => {
     return selectedRows.filter(row => {

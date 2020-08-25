@@ -16,6 +16,7 @@ import MuiExpansionPanelSummary from '@material-ui/core/ExpansionPanelSummary';
 import MuiExpansionPanelDetails from '@material-ui/core/ExpansionPanelDetails';
 
 import ElementSummary from './ElementSummary';
+import ElementSummary2 from './ElementSummary2';
 import CurrentBalances from './CurrentBalances';
 
 import moment from 'moment';
@@ -23,6 +24,40 @@ import moment from 'moment';
 //other imports
 import DatePicker from 'react-datepicker'
 import "react-datepicker/dist/react-datepicker.css";
+
+class MasterGroupSummary{
+    constructor(groupBalances){
+        this.credit1 = groupBalances ? groupBalances.credit1 : 0;
+        this.debit1 = groupBalances ? groupBalances.debit1 : 0;
+        this.net1 = groupBalances ? groupBalances.net1 : 0;
+        this.credit2 = groupBalances ? groupBalances.credit2 : 0;
+        this.debit2 = groupBalances ? groupBalances.debit2 : 0;
+        this.net2 = groupBalances ? groupBalances.net2 : 0;
+        this.groups = [];
+    }
+
+    addGroup(groupBalances){
+        this.credit1 += groupBalances.credit1;
+        this.debit1 += groupBalances.debit1;
+        this.net1 += groupBalances.net1;
+        this.credit2 += groupBalances.credit2;
+        this.debit2 += groupBalances.debit2;
+        this.net2 += groupBalances.net2;
+    }
+
+    toDict(name){
+        return {
+            'name': name,
+            'credit1': this.credit1,
+            'debit1': this.debit1,
+            'net1': this.net1,
+            'credit2': this.credit2,
+            'debit2': this.debit2,
+            'net2': this.net2,
+            'groups': this.groups
+        };
+    }
+}
 
 const ExpansionPanel = withStyles({
     root: {
@@ -43,17 +78,17 @@ const ExpansionPanel = withStyles({
   
   const ExpansionPanelSummary = withStyles({
     root: {
-      backgroundColor: 'rgba(0, 0, 0, .03)',
+      backgroundColor: 'rgba(128, 128, 128, .03)',
       borderBottom: '1px solid rgba(0, 0, 0, .125)',
       marginBottom: -1,
-      minHeight: 56,
+      minHeight: 30,
       '&$expanded': {
-        minHeight: 56,
+        minHeight: 30,
       },
     },
     content: {
       '&$expanded': {
-        margin: '12px 0',
+        margin: '3px 0',
       },
     },
     expanded: {},
@@ -72,8 +107,77 @@ export default function TransactionsSummary(props) {
     const [endDate2, setEndDate2] = React.useState(new Date(moment(props.filterDates[1]['end_date']).format('YYYY/MM/DD')));
     const [summaryMode, setSummaryMode] = React.useState('Full');
     const [summaryDivisor, setSummaryDivisor] = React.useState(1);
-    
     const [expanded, setExpanded] = React.useState('currentPanel');
+    const [currentBalancesGroupMaster, setCurrentBalancesGroupMaster] = React.useState([]);
+    const [filteredBalancesGroupMaster, setFilteredBalancesGroupMaster] = React.useState([]);
+
+    React.useEffect(() => {
+        const getMasterGroupSummary = (groups, groupBalances) => {
+            var summary_dict = {};
+            var summary = [];
+            if (groups.length && groupBalances.length){
+                var groupBalancesDict = {}
+                for (var i = 0; i < groupBalances.length; i++){
+                    groupBalancesDict[groupBalances[i].name] = groupBalances[i].net1;
+                }
+                for(i = 0; i < groups.length; i++) {
+                    var g = groups[i];
+                    if (g.parent in summary_dict === false){
+                        summary_dict[g.parent] = {'total': 0, 'groups': []};
+                    }
+                    var groupNet = g.name in groupBalancesDict ? groupBalancesDict[g.name] : 0;
+                    summary_dict[g.parent]['total'] += groupNet;
+                    summary_dict[g.parent]['groups'].push([g.name, groupNet]);
+                };
+                for (var m in summary_dict){
+                    var master_group = summary_dict[m];
+                    if (master_group.total !== 0){
+                        summary.push({
+                                'name': m,
+                                'total': master_group.total,
+                                'groups': master_group.groups}
+                        );
+                    }
+                }
+            }
+            return summary;
+        }
+    
+        const getFilterMasterGroupSummary = (groups, groupBalances) => {
+            var summary_dict = {};
+            var summary = [];
+            if (groups.length && groupBalances.length){
+                var groupBalancesDict = {}
+                for (var i = 0; i < groupBalances.length; i++){
+                    groupBalancesDict[groupBalances[i].name] = new MasterGroupSummary(groupBalances[i]);
+                }
+                for(i = 0; i < groups.length; i++) {
+                    var g = groups[i];
+                    if (g.parent in summary_dict === false){
+                        summary_dict[g.parent] = new MasterGroupSummary();
+                    }
+                    if (g.name in groupBalancesDict){
+                        summary_dict[g.parent].addGroup(groupBalancesDict[g.name]);
+                    }
+                    summary_dict[g.parent].groups.push({'name': g.name, 'balances': groupBalancesDict[g.name]});
+                };
+                var totalSummary = new MasterGroupSummary();
+                var masterGroups = Object.keys(summary_dict).sort();
+                for (i = 0; i < masterGroups.length; i++){
+                    var master_group = summary_dict[masterGroups[i]];
+                    if (master_group.net1 !== 0 || master_group.net2 !== 0){
+                        summary.push(master_group.toDict(masterGroups[i]));
+                        totalSummary.addGroup(master_group);
+                    }
+                }
+                summary.push(totalSummary.toDict('Total'));
+            }
+            return summary;
+        }
+
+        setCurrentBalancesGroupMaster(getMasterGroupSummary(props.groups, props.currentBalancesGroups));
+        setFilteredBalancesGroupMaster(getFilterMasterGroupSummary(props.groups, props.filteredBalancesGroups));
+    }, [props.groups, props.currentBalancesGroups, props.filteredBalancesGroups])
 
     const handleChange = panel => (event, newExpanded) => {
       setExpanded(newExpanded ? panel : false);
@@ -306,8 +410,9 @@ export default function TransactionsSummary(props) {
                         </ExpansionPanelSummary>
                         <ExpansionPanelDetails>
                             <CurrentBalances
+                                currentBalancesGroupMaster={currentBalancesGroupMaster}
                                 currentBalancesAccounts={props.currentBalancesAccounts}
-                                currentBalancesGroups={props.currentBalancesGroups}>
+                                getCurrencyPrefix={props.getCurrencyPrefix}>
                             </CurrentBalances>
                         </ExpansionPanelDetails>
                     </ExpansionPanel>
@@ -328,11 +433,11 @@ export default function TransactionsSummary(props) {
                             <Typography>Groups Summary</Typography>
                         </ExpansionPanelSummary>
                         <ExpansionPanelDetails>
-                            <ElementSummary
+                            <ElementSummary2
                                 elementType='Group'
-                                filteredBalances={props.filteredBalancesGroups}
+                                filteredBalances={filteredBalancesGroupMaster}
                                 summaryDivisor={summaryDivisor}>
-                            </ElementSummary>
+                            </ElementSummary2>
                         </ExpansionPanelDetails>
                     </ExpansionPanel>
                 </Grid>

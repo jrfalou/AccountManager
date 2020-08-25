@@ -112,7 +112,7 @@ export default function ElementSummary(props){
                             displayType={'text'} 
                             thousandSeparator={true} 
                             decimalScale={2}
-                            prefix={'£'} />
+                            prefix={'£ '} />
                         </TableCell>
                         <TableCell classes={{body: classes.cellStyle}}>
                         <MyNumberFormat 
@@ -120,7 +120,7 @@ export default function ElementSummary(props){
                             displayType={'text'} 
                             thousandSeparator={true} 
                             decimalScale={2}
-                            prefix={'£'} />
+                            prefix={'£ '} />
                         </TableCell>
                         <TableCell classes={{body: classes.cellStyle}}>
                         <MyNumberFormat 
@@ -128,7 +128,7 @@ export default function ElementSummary(props){
                             displayType={'text'} 
                             thousandSeparator={true} 
                             decimalScale={2}
-                            prefix={'£'} />
+                            prefix={'£ '} />
                         </TableCell>
                     </TableRow>
                     ))}
@@ -155,7 +155,7 @@ export default function ElementSummary(props){
                                   displayType={'text'} 
                                   thousandSeparator={true} 
                                   decimalScale={2}
-                                  prefix={'£'} />
+                                  prefix={'£ '} />
                               </TableCell>
                               <TableCell classes={{body: classes.cellStyle2}}>
                               <MyNumberFormat 
@@ -163,7 +163,7 @@ export default function ElementSummary(props){
                                   displayType={'text'} 
                                   thousandSeparator={true} 
                                   decimalScale={2}
-                                  prefix={'£'} />
+                                  prefix={'£ '} />
                               </TableCell>
                               <TableCell classes={{body: classes.cellStyle2}}>
                               <MyNumberFormat 
@@ -171,7 +171,7 @@ export default function ElementSummary(props){
                                   displayType={'text'} 
                                   thousandSeparator={true} 
                                   decimalScale={2}
-                                  prefix={'£'} />
+                                  prefix={'£ '} />
                               </TableCell>
                           </TableRow>
                           ))}

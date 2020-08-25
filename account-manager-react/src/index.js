@@ -14,6 +14,10 @@ import 'react-bootstrap-table/dist/react-bootstrap-table-all.min.css';
 // import 'devextreme/dist/css/dx.common.css';
 // import 'devextreme/dist/css/dx.light.css';
 
+import 'ag-grid-community/dist/styles/ag-grid.css';
+import 'ag-grid-community/dist/styles/ag-theme-balham.css';
+import 'ag-grid-community/dist/styles/ag-theme-balham-dark.css';
+
 import 'react-confirm-alert/src/react-confirm-alert.css'
 
 import App from './App';
