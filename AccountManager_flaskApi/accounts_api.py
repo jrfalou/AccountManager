@@ -129,14 +129,31 @@ class AccountsHelper:
                     date_format = '%Y-%m-%d'
                 df['date'] = df.apply(lambda row: datetime.datetime.strptime(row['Date'], date_format).date(), axis=1)
             elif account_name.lower().find('amex') > -1:
-                dateparse = lambda x: datetime.datetime.strptime(x, '%d/%m/%Y')
-                df = pd.read_csv(
-                    current_file, 
-                    names=['date','reference','amount','description','process_date','balance'],
-                    parse_dates = ['date'],
-                    date_parser = dateparse)
-                df = df.fillna(-1.)
-                df['date'] = df.apply(lambda row: row['date'].date(), axis=1)
+                if current_file[-3:] == 'csv':
+                    dateparse = lambda x: datetime.datetime.strptime(x, '%d/%m/%Y')
+                    df = pd.read_csv(
+                        current_file, 
+                        names=['date','reference','amount','description','process_date','balance'],
+                        parse_dates = ['date'],
+                        date_parser = dateparse)
+                    df = df.fillna(-1.)
+                    df['date'] = df.apply(lambda row: row['date'].date(), axis=1)
+                elif current_file[-3:] == 'xls':
+                    df = pd.read_excel(current_file)
+                    dateparse = lambda x: datetime.datetime.strptime(x, '%d %b %Y')
+                    df = pd.read_excel(
+                        current_file,
+                        skiprows=range(int(df.index[df['Unnamed: 0'] == 'Date'].tolist()[0])),
+                        header=1,
+                        parse_dates=['Date'],
+                        date_parser=dateparse)
+                    df = df.rename(columns={ 
+                        'Amount': 'amount',
+                        'Description': 'description',
+                        'Date Processed': 'process_date'})
+                    df['amount'] = df['amount'].str.replace('£', '').str.replace(',', '').astype(float)
+                    df['balance'] = -1.0
+                    df['date'] = df.apply(lambda row: row['Date'].date(), axis=1)
             elif account_name.lower().find('nationwide') > -1:
                 dateparse = lambda x: datetime.datetime.strptime(x, '%d %b %Y')
                 df = pd.read_csv(
@@ -177,7 +194,7 @@ class AccountsHelper:
             elif account_name.lower().find('revolut') > -1:
                 dateparse = lambda x: datetime.datetime.strptime(x, '%d %B %Y') \
                     if x[-4:].isdigit() \
-                    else datetime.datetime.strptime(x, '%d %B')
+                    else datetime.datetime.strptime(x, '%d %b')
                 df = pd.read_csv(
                     current_file,
                     sep = ';',
@@ -217,7 +234,6 @@ class AccountsHelper:
                 '<get_transactions_from_file>',
                 account_name,
                 path.basename(current_file))
-
 
         if df is not None:
             df['uniq_ref'] = account_name + '_' + df['date'].astype(str) + '_' \

@@ -122,18 +122,24 @@ def get_balances(fx_helper
         groups = [group.name for group in groups_helper.get_groups_list()]
 
     #2. get all transactions as a dataframe based on filtered accounts and groups
-    all_spendings_df = transactions_helper.transactions_df[(transactions_helper.transactions_df['account'].isin(accounts_list)) \
-                                                        & (transactions_helper.transactions_df['group'].isin(groups))]
+    all_spendings_df = transactions_helper.transactions_df[
+        (transactions_helper.transactions_df['account'].isin(accounts_list)) \
+        & (transactions_helper.transactions_df['group'].isin(groups))]
 
     #3 filter on periods
+    # there will be one dataframe for current mode
+    # there will be len(periods) dataframes otherwise
     if get_type == 'current':
         periods_df = all_spendings_df.copy()
         for account in accounts_list:
-            periods_df = periods_df[(periods_df['account'] != account) 
+            periods_df = periods_df[(periods_df['account'] != account)
                                     | ((periods_df['date'] >= accounts[account].start_date) 
                                         & (periods_df['date'] <= accounts[account].end_date))]
     else:
-        periods_df = [all_spendings_df[(all_spendings_df['date'] >= period[0]) & (all_spendings_df['date'] <= period[1])] for period in periods]
+        periods_df = [
+            all_spendings_df[
+                (all_spendings_df['date'] >= period[0])
+                & (all_spendings_df['date'] <= period[1])] for period in periods]
       
     #balances is a dictionary with currencies as keys, this will help on the client end
     #balances[ccy][0]: {accounts balances for ccy}
@@ -183,9 +189,9 @@ def get_balances_for_ccy(fx_helper, accounts_helper,
                 + max(0, accounts[account].start_balance if account in accounts else 0) 
             debit_amount = min(0, accounts_df.loc[account] if account in accounts_df.index else 0) \
                 + min(0, accounts[account].start_balance if account in accounts else 0)
+            balances[ccy][0][account].append(DateFilteredSummary(0, credit_amount, debit_amount))    
             fx_rate = fx_helper.get_rate_latest(accounts_helper.get_account_ccy(account) + '/' + ccy)
-            balances[ccy][0][account].append(DateFilteredSummary(0, credit_amount * fx_rate, debit_amount * fx_rate))    
-            total_accounts += balances[ccy][0][account][0].net()
+            total_accounts += balances[ccy][0][account][0].net() * fx_rate
         for group in groups:
             if group in groups_df.index:
                 balances[ccy][1][group].append(DateFilteredSummary(

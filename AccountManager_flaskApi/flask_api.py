@@ -1,14 +1,10 @@
 import json
 import itertools
 import subprocess
-from flask import Flask, request, jsonify
+from flask import Flask, request
 from flask_cors import CORS
 
-import accounts_api as accountsApi
-import groups_api as groupsApi
-import transactions_api as transactionsApi
 import balances_api as balancesApi
-from database_setup import Transaction, BankAccount, CostGroup
 from utils import log_proxy, get_logger
 
 class FlaskApi:
@@ -21,7 +17,9 @@ class FlaskApi:
                         r"/*": {
                             "origins": [
                                 "http://localhost:3000",
-                                "http://192.168.0.23:3000"
+                                "http://192.168.0.23:3000",
+                                "http://localhost:5000",
+                                "http://192.168.0.23:5000"
                             ]}})
 
         self.session = session
@@ -66,6 +64,10 @@ class FlaskApi:
         def refresh_all_accounts_from_files():
             if request.method == 'POST':
                 logger = get_logger(__name__, __file__)
+                # onedrive_resync = subprocess.check_output('/usr/local/bin/onedrive --resync', shell=True)
+                # log_proxy('info', logger,
+                #           '<refresh_all_accounts_from_files>',
+                #           str(onedrive_resync))
                 onedrive_sync = subprocess.check_output('/usr/local/bin/onedrive --synchronize', shell=True)
                 onedrive_sync = onedrive_sync.decode("utf-8").split('\n')
                 if len(onedrive_sync) > 3:
@@ -91,7 +93,7 @@ class FlaskApi:
                 groups_helper=self.groups_helper,
                 transactions_helper=self.transactions_helper)
 
-        @self.app.route('/groups', methods = ['GET', 'POST'])
+        @self.app.route('/groups', methods=['GET', 'POST'])
         def group_function():
             if request.method == 'GET':
                 return self.groups_helper.get_groups_json()

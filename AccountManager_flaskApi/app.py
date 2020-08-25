@@ -43,16 +43,16 @@ if __name__ == '__main__':
         session=session,
         fx_helper=fx_helper,
         accounts_helper=accounts_helper, 
-        supported_currencies=['EUR','GBP','USD'])
+        supported_currencies=['EUR', 'GBP', 'USD'])
 
     log_proxy('info', logger, 'create flask_api')
     flask_api = flaskApi.FlaskApi(
-        debug_mode=True, 
-        session=session, 
-        fx_helper=fx_helper, 
+        debug_mode=False,  # True,
+        session=session,
+        fx_helper=fx_helper,
         groups_helper=groups_helper,
         accounts_helper=accounts_helper,
-        transactions_helper=transactions_helper)    
+        transactions_helper=transactions_helper)
     flask_api.setup_routes()
 
     log_proxy('info', logger, 'flask_api.run()')
