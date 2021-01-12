@@ -130,12 +130,24 @@ class AccountsHelper:
                 df['date'] = df.apply(lambda row: datetime.datetime.strptime(row['Date'], date_format).date(), axis=1)
             elif account_name.lower().find('amex') > -1:
                 if current_file[-3:] == 'csv':
-                    dateparse = lambda x: datetime.datetime.strptime(x, '%d/%m/%Y')
-                    df = pd.read_csv(
-                        current_file, 
-                        names=['date','reference','amount','description','process_date','balance'],
-                        parse_dates = ['date'],
-                        date_parser = dateparse)
+                    if path.basename(current_file)[:8] == 'activity':
+                        dateparse = lambda x: \
+                            datetime.datetime.strptime(x, '%d/%m/%y') if len(x) == 8 \
+                            else datetime.datetime.strptime(x, '%d/%m/%Y')
+                        df = pd.read_csv(
+                            current_file,
+                            header=0,
+                            parse_dates=['Date'],
+                            date_parser=dateparse)
+                        df = df.rename(columns={ 'Date': 'date', 'Description': 'description', 'Amount': 'amount' })
+                        df['balance'] = -1
+                    else:
+                        dateparse = lambda x: datetime.datetime.strptime(x, '%d/%m/%Y')
+                        df = pd.read_csv(
+                            current_file,
+                            names=['date','reference','amount','description','process_date','balance'],
+                            parse_dates=['date'],
+                            date_parser=dateparse)
                     df = df.fillna(-1.)
                     df['date'] = df.apply(lambda row: row['date'].date(), axis=1)
                 elif current_file[-3:] == 'xls':
@@ -192,14 +204,19 @@ class AccountsHelper:
                 df = df.rename(columns={ 'Date': 'date', 'Payee': 'description', 'Amount (EUR)': 'amount' }) 
                 df['date'] = df.apply(lambda row: row['date'].date(), axis=1)
             elif account_name.lower().find('revolut') > -1:
-                dateparse = lambda x: datetime.datetime.strptime(x, '%d %B %Y') \
-                    if x[-4:].isdigit() \
-                    else datetime.datetime.strptime(x, '%d %b')
+                def revolut_dateparse(x):
+                    try:
+                        return datetime.datetime.strptime(x, '%d %B %Y')
+                    except:
+                        try:
+                            return datetime.datetime.strptime(x, '%d %b')
+                        except:
+                            return datetime.datetime.strptime(x, '%d %b %Y')
                 df = pd.read_csv(
                     current_file,
                     sep = ';',
                     parse_dates = ['Completed Date'],
-                    date_parser = dateparse)
+                    date_parser = revolut_dateparse)
                 df = df.rename(columns={ ' Balance (EUR)': 'balance', 'Reference': 'description',
                     'Paid Out (EUR)': 'Money Out', 'Paid In (EUR)': 'Money In'}) 
                 df = df.rename(columns={ ' Balance (GBP)': 'balance', 
