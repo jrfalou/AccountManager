@@ -1,6 +1,7 @@
 import datetime
 import pandas as pd
 import time
+import tabula
 from os import path
 from glob import glob
 from flask import jsonify
@@ -239,12 +240,25 @@ class AccountsHelper:
             elif account_name.lower().find('cynergy') > -1:
                 df = pd.read_excel(current_file, skiprows=[0,1,2,3,4,5,6])
                 df['amount'] = df.fillna('0').apply(
-                                                lambda row: -float(row['Paid in']) 
-                                                if row['Paid out']=='0' 
-                                                else float(row['Paid out'])
-                                            , axis=1)
+                    lambda row: -float(row['Paid in']) 
+                        if row['Paid out']=='0' 
+                        else float(row['Paid out'])
+                    , axis=1)
                 df['date'] = df.apply(lambda row: datetime.datetime.strptime(row['Value'],'%d/%m/%y').date(), axis=1)
                 df = df.rename(columns={'Payment details': 'description', 'Balance': 'balance'})
+            elif account_name.lower().find('hsbc') > -1:
+                df = tabula.read_pdf(current_file, pages='all', lattice=True, columns=[100, 200, 400, 500])
+                df = pd.DataFrame(
+                    data=df[0].iloc[3:].values,
+                    columns=['date', '1', 'description', 'debit', 'credit', '2', '3', '4'])\
+                        .drop(['1','2','3','4'], axis=1)
+                df['amount'] = df.fillna('0').apply(
+                    lambda row: -float(str(row['credit']).replace(' ','').replace(',', '.')) 
+                        if float(str(row['debit']).replace(' ','').replace(',', '.')) == 0
+                        else -float(str(row['debit']).replace(' ','').replace(',', '.'))
+                    , axis=1)
+                df['date'] = df.apply(lambda row: datetime.datetime.strptime(row['date'],'%d/%m/%Y').date(), axis=1)
+                df['balance'] = -1
         except:
             df = None
             utils.log_proxy('exception', self.logger,
