@@ -247,18 +247,37 @@ class AccountsHelper:
                 df['date'] = df.apply(lambda row: datetime.datetime.strptime(row['Value'],'%d/%m/%y').date(), axis=1)
                 df = df.rename(columns={'Payment details': 'description', 'Balance': 'balance'})
             elif account_name.lower().find('hsbc') > -1:
-                df = tabula.read_pdf(current_file, pages='all', lattice=True, columns=[100, 200, 400, 500])
-                df = pd.DataFrame(
-                    data=df[0].iloc[3:].values,
-                    columns=['date', '1', 'description', 'debit', 'credit', '2', '3', '4'])\
-                        .drop(['1','2','3','4'], axis=1)
-                df['amount'] = df.fillna('0').apply(
-                    lambda row: -float(str(row['credit']).replace(' ','').replace(',', '.')) 
-                        if float(str(row['debit']).replace(' ','').replace(',', '.')) == 0
-                        else -float(str(row['debit']).replace(' ','').replace(',', '.'))
-                    , axis=1)
-                df['date'] = df.apply(lambda row: datetime.datetime.strptime(row['date'],'%d/%m/%Y').date(), axis=1)
-                df['balance'] = -1
+                if current_file[-3:] == 'pdf':
+                    df = tabula.read_pdf(current_file, pages='all', lattice=True, columns=[100, 200, 400, 500])
+                    df = pd.DataFrame(
+                        data=df[0].iloc[3:].values,
+                        columns=['date', '1', 'description', 'debit', 'credit', '2', '3', '4'])\
+                            .drop(['1','2','3','4'], axis=1)
+                    df['amount'] = df.fillna('0').apply(
+                        lambda row: -float(str(row['credit']).replace(' ','').replace(',', '.')) 
+                            if float(str(row['debit']).replace(' ','').replace(',', '.')) == 0
+                            else -float(str(row['debit']).replace(' ','').replace(',', '.'))
+                        , axis=1)
+                    df['date'] = df.apply(lambda row: datetime.datetime.strptime(row['date'],'%d/%m/%Y').date(), axis=1)
+                    df['balance'] = -1
+                else:  # if current_file[-3:] == 'csv':
+                    dateparse = lambda x: datetime.datetime.strptime(x, '%d/%m/%Y').date() if x != 'Solde au' else x
+                    df = pd.read_csv(
+                        current_file,
+                        encoding='ISO-8859-1',
+                        skiprows=[0,1,2],
+                        header=0,
+                        delimiter=';',
+                        parse_dates=['Date Valeur', 'Date Operation'],
+                        date_parser=dateparse).rename(
+                            columns={
+                                'Date Valeur': 'date',
+                                'Tiers': 'description',
+                                'Montant': 'amount'
+                            })[:-1]
+                    df['amount'] = df.fillna('0').apply(
+                        lambda row: -float(str(row['amount']).replace(',', '.')), axis=1)
+                    df['balance'] = -1
         except:
             df = None
             utils.log_proxy('exception', self.logger,
