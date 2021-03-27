@@ -20,7 +20,7 @@ class App extends Component {
   constructor(props){
     super(props);
     this.state={
-      mainCcy:'GBP',
+      mainCcy:'EUR',
       dbTransactions:[],
       allTransactions:[],
       editedTransactionIds:[],
@@ -30,9 +30,9 @@ class App extends Component {
       dbAccounts:[],
       allAccounts:[],
       editedAccountIds:[],
-      allBalances:{'GBP': {'accounts': [], 'groups': [],}},
-      currentBalances:{'GBP': {'accounts': [], 'groups': [],}},
-      filteredBalances:{'GBP': {'accounts': [], 'groups': [],}},
+      allBalances:{'EUR': {'accounts': [], 'groups': [],}},
+      currentBalances:{'EUR': {'accounts': [], 'groups': [],}},
+      filteredBalances:{'EUR': {'accounts': [], 'groups': [],}},
       filterPeriods: [
         { 
           start_date: moment().startOf('year').format('YYYY-MM-DD'),
@@ -45,7 +45,7 @@ class App extends Component {
       ],
       supportedCurrencies: ['EUR','GBP','USD'],
       selectedTab:0,
-      accountToCcyPrefix:{'Total': '£ '}
+      accountToCcyPrefix:{'Total': '€ '}
     }
   }
 
