@@ -85,7 +85,12 @@ export default function TransactionsGrid(props) {
       { headerName: 'Group', field: 'group', type: 'stringColumn',
         cellEditor: 'agSelectCellEditor',
         cellEditorParams: {
-          values: props.groups.map( grp => { return grp.name } ),
+          values: props.groups.sort(
+            (a, b) => {
+              if (a.name < b.name) { return -1 }
+              if (a.name > b.name) { return 1 }
+              return 0
+            }).map( grp => { return grp.name } ),
             // values: ((props.groups && props.groups.length) ? props.groups.map( grp => { return grp.name } ) : ['nogroup']),
         },
         cellStyle: params => { return params.value==='root_nogroup' ? {color: 'red'} : null }
