@@ -1,3 +1,16 @@
+## What to do after clone?
+1. npm install
+2. npx -p devextreme-cli devextreme add devextreme-react
+3. npm start
+
+## What you can run if feeling brave
+1. npm update
+2. npm audit fix
+
+## Finally build prod version
+1. npm run build
+2. npm install -g serve
+
 This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
 
 ## Available Scripts

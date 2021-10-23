@@ -45,17 +45,17 @@ export default function ElementSummary2(props){
     { headerName: '', field: 'name', type: 'stringColumn', minWidth: 75 },
     { headerName: 'Credit', field: 'credit1', type: 'floatColumn',
       cellRenderer: 'numberCellRenderer', cellRendererParams: {
-        decimalScale: 2, prefix: '£ ',
+        decimalScale: 2, prefix: '€ ',
       },
     },
     { headerName: 'Debit', field: 'debit1', type: 'floatColumn',
       cellRenderer: 'numberCellRenderer', cellRendererParams: {
-        decimalScale: 2, prefix: '£ ',
+        decimalScale: 2, prefix: '€ ',
       },
     },
     { headerName: 'Net', field: 'net1', type: 'floatColumn',
       cellRenderer: 'numberCellRenderer', cellRendererParams: {
-        decimalScale: 2, prefix: '£ ',
+        decimalScale: 2, prefix: '€ ',
       },
       cellStyle: params => { 
         return Object.assign({},
@@ -66,17 +66,17 @@ export default function ElementSummary2(props){
     },
     { headerName: 'Credit', field: 'credit2', type: 'floatColumn',
       cellRenderer: 'numberCellRenderer', cellRendererParams: {
-        decimalScale: 2, prefix: '£ ',
+        decimalScale: 2, prefix: '€ ',
       },
     },
     { headerName: 'Debit', field: 'debit2', type: 'floatColumn',
       cellRenderer: 'numberCellRenderer', cellRendererParams: {
-        decimalScale: 2, prefix: '£ ',
+        decimalScale: 2, prefix: '€ ',
       },
     },
     { headerName: 'Net', field: 'net2', type: 'floatColumn', flex: 'true', 
       cellRenderer: 'numberCellRenderer', cellRendererParams: {
-        decimalScale: 2, prefix: '£ ',
+        decimalScale: 2, prefix: '€ ',
       },
       cellStyle: params => { 
         return Object.assign({},

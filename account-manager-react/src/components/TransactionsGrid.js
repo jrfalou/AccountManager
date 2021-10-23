@@ -1,7 +1,7 @@
 import React from 'react';
 
 //import from material-ui
-import { TextField, IconButton } from '@material-ui/core';
+import { TextField, IconButton, Chip, Avatar, Box } from '@material-ui/core';
 import MoreVertIcon from '@material-ui/icons/MoreVert';
 
 //css styling
@@ -41,6 +41,9 @@ export default function TransactionsGrid(props) {
       // height: '10px',
       // width: '50px',
     },
+    chip: {
+      marginLeft: 10,
+    }
   });
   const classes = useStyles();
 
@@ -82,7 +85,12 @@ export default function TransactionsGrid(props) {
       { headerName: 'Group', field: 'group', type: 'stringColumn',
         cellEditor: 'agSelectCellEditor',
         cellEditorParams: {
-          values: props.groups.map( grp => { return grp.name } ),
+          values: props.groups.sort(
+            (a, b) => {
+              if (a.name < b.name) { return -1 }
+              if (a.name > b.name) { return 1 }
+              return 0
+            }).map( grp => { return grp.name } ),
             // values: ((props.groups && props.groups.length) ? props.groups.map( grp => { return grp.name } ) : ['nogroup']),
         },
         cellStyle: params => { return params.value==='root_nogroup' ? {color: 'red'} : null }
@@ -97,6 +105,12 @@ export default function TransactionsGrid(props) {
     return selectedRows.filter(row => {
       return (row.origin === 'Manual' && row.edited === false);
     });
+  }
+
+  const getNoGroupRowsCount = () => {
+    return props.transactions.filter(row => {
+      return (row.group === 'root_nogroup');
+    }).length
   }
 
   //#region modal callbacks
@@ -154,7 +168,13 @@ export default function TransactionsGrid(props) {
 
   const getHeaderClicker = () => {
     return  (
-      <div>
+      <Box 
+        flexDirection="column"
+        display="flex" 
+        alignItems="flex-start"
+        p={1} m={1} 
+        bgcolor="background.paper"
+        >
         <MyMenu
           menuContent={[
           { index: 0, label: 'Refresh from files', onClick: (event, index) => props.onRefreshFromFiles() },
@@ -172,6 +192,20 @@ export default function TransactionsGrid(props) {
               <MoreVertIcon />
             </IconButton>}>
         </MyMenu>
+        {
+          (getNoGroupRowsCount()) ? 
+            <Chip
+                variant="outlined"
+                size='small'
+                avatar={<Avatar>E</Avatar>}
+                label={
+                    'NOGROUP (' + getNoGroupRowsCount() + ')'
+                }
+                color="secondary"
+                className={classes.chip}
+            />
+          : null
+        }
         <TextField    
           id='search-bar'
           label='Search'
@@ -184,7 +218,7 @@ export default function TransactionsGrid(props) {
           margin="dense"
           variant="outlined"
         />
-      </div>
+      </Box>
     );
   }
 
