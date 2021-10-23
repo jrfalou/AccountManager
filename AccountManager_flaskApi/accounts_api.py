@@ -132,16 +132,23 @@ class AccountsHelper:
             elif account_name.lower().find('amex') > -1:
                 if current_file[-3:] == 'csv':
                     if path.basename(current_file)[:8] == 'activity':
-                        dateparse = lambda x: \
-                            datetime.datetime.strptime(x, '%d/%m/%y') if len(x) == 8 \
-                            else datetime.datetime.strptime(x, '%d/%m/%Y')
+                        if account_name == 'Amex_blue':
+                            dateparse = lambda x: datetime.datetime.strptime(x, '%m/%d/%Y')
+                        else:
+                            dateparse = lambda x: \
+                                datetime.datetime.strptime(x, '%d/%m/%y') if len(x) == 8 \
+                                else datetime.datetime.strptime(x, '%d/%m/%Y')
                         df = pd.read_csv(
                             current_file,
                             header=0,
                             parse_dates=['Date'],
                             date_parser=dateparse)
-                        df = df.rename(columns={ 'Date': 'date', 'Description': 'description', 'Amount': 'amount' })
+                        df = df.rename(columns={
+                            'Date': 'date', 'Description': 'description', 'Amount': 'amount', 'Montant': 'amount'
+                        })
                         df['balance'] = -1
+                        if account_name == 'Amex_blue':
+                            df['amount'] = df['amount'].str.replace(',', '.').astype(float)
                     else:
                         dateparse = lambda x: datetime.datetime.strptime(x, '%d/%m/%Y')
                         df = pd.read_csv(
@@ -278,6 +285,19 @@ class AccountsHelper:
                     df['amount'] = df.fillna('0').apply(
                         lambda row: -float(str(row['amount']).replace(',', '.')), axis=1)
                     df['balance'] = -1
+            elif account_name.lower().startswith('bourso'):
+                df = pd.read_csv(
+                    current_file,
+                    header=0,
+                    delimiter=';',
+                    parse_dates=['dateOp', 'dateVal']).rename(
+                        columns={
+                            'dateOp': 'date',
+                            'label': 'description',
+                            'accountbalance': 'balance'
+                    })
+                df['amount'] = df.fillna('0').apply(
+                    lambda row: -float(str(row['amount']).replace(' ', '').replace(',', '.')), axis=1)
         except:
             df = None
             utils.log_proxy('exception', self.logger,
