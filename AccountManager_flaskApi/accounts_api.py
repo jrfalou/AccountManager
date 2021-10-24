@@ -212,38 +212,52 @@ class AccountsHelper:
                 df = df.rename(columns={ 'Date': 'date', 'Payee': 'description', 'Amount (EUR)': 'amount' }) 
                 df['date'] = df.apply(lambda row: row['date'].date(), axis=1)
             elif account_name.lower().find('revolut') > -1:
-                def revolut_dateparse(x):
-                    try:
-                        return datetime.datetime.strptime(x, '%d %B %Y')
-                    except:
+                if 'account-statement' in current_file:
+                    dateparse = lambda x: datetime.datetime.strptime(x, '%Y-%m-%d %H:%M:%S')
+                    df = pd.read_csv(
+                        current_file,
+                        sep=',',
+                        parse_dates=['Completed Date'],
+                        date_parser=dateparse
+                    )
+                    df = df.rename(columns={
+                        'Balance': 'balance', 'Description': 'description', 'Amount': 'amount'
+                    })
+                    df['amount'] = -df['amount']
+                    df['date'] = df.apply(lambda row: row['Completed Date'].date(), axis=1)
+                else:
+                    def revolut_dateparse(x):
                         try:
-                            return datetime.datetime.strptime(x, '%d %b')
+                            return datetime.datetime.strptime(x, '%d %B %Y')
                         except:
-                            return datetime.datetime.strptime(x, '%d %b %Y')
-                df = pd.read_csv(
-                    current_file,
-                    sep = ';',
-                    parse_dates = ['Completed Date'],
-                    date_parser = revolut_dateparse)
-                df = df.rename(columns={ ' Balance (EUR)': 'balance', 'Reference': 'description',
-                    'Paid Out (EUR)': 'Money Out', 'Paid In (EUR)': 'Money In'}) 
-                df = df.rename(columns={ ' Balance (GBP)': 'balance', 
-                    'Paid Out (GBP)': 'Money Out', 'Paid In (GBP)': 'Money In'}) 
-                df = df.rename(columns={ ' Balance (USD)': 'balance', 
-                    'Paid Out (USD)': 'Money Out', 'Paid In (USD)': 'Money In'}) 
-                df['amount'] = df.fillna('0').apply(
-                    lambda row: -float(str(row['Money In']).replace(',', '')) 
-                    if row['Money Out']=='0' 
-                    else float(str(row['Money Out']).replace(',', ''))
-                    , axis=1)
-                df['date'] = df.apply(
-                    lambda row: row['Completed Date'].date()
-                    if row['Completed Date'].year != 1900
-                    else datetime.datetime(
-                        datetime.datetime.now().year, 
-                        row['Completed Date'].month, 
-                        row['Completed Date'].day).date()
-                    , axis=1)
+                            try:
+                                return datetime.datetime.strptime(x, '%d %b')
+                            except:
+                                return datetime.datetime.strptime(x, '%d %b %Y')
+                    df = pd.read_csv(
+                        current_file,
+                        sep = ';',
+                        parse_dates = ['Completed Date'],
+                        date_parser = revolut_dateparse)
+                    df = df.rename(columns={ ' Balance (EUR)': 'balance', 'Reference': 'description',
+                        'Paid Out (EUR)': 'Money Out', 'Paid In (EUR)': 'Money In'}) 
+                    df = df.rename(columns={ ' Balance (GBP)': 'balance', 
+                        'Paid Out (GBP)': 'Money Out', 'Paid In (GBP)': 'Money In'}) 
+                    df = df.rename(columns={ ' Balance (USD)': 'balance', 
+                        'Paid Out (USD)': 'Money Out', 'Paid In (USD)': 'Money In'}) 
+                    df['amount'] = df.fillna('0').apply(
+                        lambda row: -float(str(row['Money In']).replace(',', '')) 
+                        if row['Money Out']=='0' 
+                        else float(str(row['Money Out']).replace(',', ''))
+                        , axis=1)
+                    df['date'] = df.apply(
+                        lambda row: row['Completed Date'].date()
+                        if row['Completed Date'].year != 1900
+                        else datetime.datetime(
+                            datetime.datetime.now().year, 
+                            row['Completed Date'].month, 
+                            row['Completed Date'].day).date()
+                        , axis=1)
             elif account_name.lower().find('cynergy') > -1:
                 df = pd.read_excel(current_file, skiprows=[0,1,2,3,4,5,6])
                 df['amount'] = df.fillna('0').apply(
