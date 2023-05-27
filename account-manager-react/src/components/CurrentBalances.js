@@ -78,6 +78,8 @@ export default function CurrentBalances(props){
   });
   const classes = useStyles();
 
+  const excludeCurrentAccounts = ['Amex_cashback', 'Amex_gold', 'Cynergy', 'HL_ISA', 'N26_marine', 'Nationwide_ISA', 'Santander_ISA', 'Santander_saver']
+
   return(
     <Grid container spacing={1} classes={{root: classes.gridStyle}}>
       <Grid item xs={6}>
@@ -90,7 +92,7 @@ export default function CurrentBalances(props){
               </TableRow>
             </TableHead>
             <TableBody>
-              {props.currentBalancesAccounts.map(row => (
+              {props.currentBalancesAccounts.filter(row => !excludeCurrentAccounts.includes(row.name)).map(row => (
                 <TableRow key={row.name}>
                   <TableCell classes={{body: classes.rowIdxStyle}}>
                     {row.name}
