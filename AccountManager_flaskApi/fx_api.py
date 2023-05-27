@@ -1,6 +1,7 @@
 import datetime
 import sys
 from forex_python.converter import CurrencyRates
+from pandas.tseries.offsets import BDay
 from flask import jsonify
 from database_setup import FxRate
 from utils import log_proxy, get_logger
@@ -43,26 +44,54 @@ class FxHelper:
         if fx_pair[:3] == fx_pair[4:]:
             return 1
 
+        fx_dt_bday = fx_dt + 0 * BDay()
+        if fx_dt_bday != fx_dt:
+            log_proxy('debug', self.logger,
+                    '<get_rate>',
+                    fx_dt, 'shift to next business_day', fx_dt_bday)
+            fx_dt = fx_dt_bday
+
         fx_id = fx_pair + '_' + datetime.datetime.strftime(fx_dt, '%Y-%m-%d')
         if fx_id in self.fxRates_db:
             return self.fxRates_db[fx_id].rate_val
-        else:
-            if fx_id not in self.fxRates_memory:
-                try:
-                    fx_val = self.currencyRates.get_rate(fx_pair[:3], fx_pair[4:], fx_dt)
-                    fx_rate = FxRate(fx_pair=fx_pair,rate_dt=fx_dt.date(),rate_val=fx_val)
-                    log_proxy('info', self.logger,
-                            '<get_rate>',
-                            'new fx_val', fx_rate)
+        elif fx_id not in self.fxRates_memory:
+            fx_error = True
+            n_tries = 3
+            fx_dt_origin = fx_dt
+            while(fx_error and n_tries > 0):
+                fx_error, fx_rate = self.get_actual_rate(fx_pair, fx_dt, fx_dt_origin)
+                if fx_error:
+                    fx_dt_bday = fx_dt - 1 * BDay()
+                    log_proxy('debug', self.logger,
+                        '<get_rate>',
+                        fx_dt, 'no available rate, try previous business day', fx_dt_bday)
+                    fx_dt = fx_dt_bday
+                    n_tries -= 1
+                else:
                     self.fxRates_memory[fx_id] = fx_rate
-                except:
-                    e = sys.exc_info()[0]
-                    log_proxy('error', self.logger,
-                            '<get_rate>', 
-                            fx_pair, fx_dt, e)
-                    return 1
-            return self.fxRates_memory[fx_id].rate_val
-        
+
+            if fx_error:
+                log_proxy('error', self.logger,
+                        '<get_rate>', 
+                        'set to default value of 1')
+                return 1
+        return self.fxRates_memory[fx_id].rate_val
+
+    def get_actual_rate(self, fx_pair, fx_dt, fx_dt_origin):
+        try:
+            fx_val = float(self.currencyRates.get_rate(fx_pair[:3], fx_pair[4:], fx_dt))
+            fx_rate = FxRate(fx_pair=fx_pair,rate_dt=fx_dt_origin.date(),rate_val=fx_val)
+            log_proxy('info', self.logger,
+                    '<get_rate>',
+                    'new fx_val', fx_rate)
+            return False, fx_rate
+        except:
+            e = sys.exc_info()[0]
+            log_proxy('error', self.logger,
+                    '<get_rate>', 
+                    fx_pair, fx_dt, e)
+            return True, None
+
     def get_rate_latest(self, fx_pair):
         if fx_pair[:3] == fx_pair[4:]:
             return 1
