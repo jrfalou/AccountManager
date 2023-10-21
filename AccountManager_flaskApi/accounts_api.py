@@ -291,12 +291,13 @@ class AccountsHelper:
                         header=0,
                         delimiter=';',
                         parse_dates=['Date Valeur', 'Date Operation'],
-                        date_parser=dateparse).rename(
-                            columns={
-                                'Date Valeur': 'date',
-                                'Tiers': 'description',
-                                'Montant': 'amount'
-                            })[:-1]
+                        date_parser=dateparse)[:-1]
+                    df = df.rename(
+                        columns={
+                            'Date Valeur': 'date',
+                            ('Libelle' if df['Date Valeur'].min() > date(2023, 2, 15) else 'Tiers'): 'description',
+                            'Montant': 'amount'
+                        })
                     df['amount'] = df.fillna('0').apply(
                         lambda row: -float(str(row['amount']).replace(',', '.')), axis=1)
                     df['balance'] = -1
@@ -319,8 +320,14 @@ class AccountsHelper:
                 df[cols] = df[cols].apply(
                     lambda x: x.str.normalize('NFKD').str.encode('ascii', errors='ignore').str.decode('utf-8'))
                 
+                if isinstance(df['date'].iloc[0], pd.Timestamp): 
+                    df['date'] = df['date'].dt.date
+
                 df['amount'] = df.fillna('0').apply(
                     lambda row: -float(str(row['amount']).replace(' ', '').replace(',', '.')), axis=1)
+                
+                # temporary remove balance because of latest transactions having wrong balance and creating dupes
+                # df['balance'] = 0
         except:
             df = None
             utils.log_proxy('exception', self.logger,
