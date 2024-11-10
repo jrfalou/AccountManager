@@ -1,6 +1,7 @@
 import datetime
 import sys
-from forex_python.converter import CurrencyRates
+# from forex_python.converter import CurrencyRates
+import yfinance as yf
 from pandas.tseries.offsets import BDay
 from flask import jsonify
 from database_setup import FxRate
@@ -8,7 +9,7 @@ from utils import log_proxy, get_logger
 
 class FxHelper:
     def __init__(self, session):
-        self.currencyRates = CurrencyRates()
+        # self.currencyRates = CurrencyRates()
         self.fxRates_db = {}
         self.fxRates_memory = {}
         self.session = session
@@ -79,7 +80,9 @@ class FxHelper:
 
     def get_actual_rate(self, fx_pair, fx_dt, fx_dt_origin):
         try:
-            fx_val = float(self.currencyRates.get_rate(fx_pair[:3], fx_pair[4:], fx_dt))
+            fx_ticker = yf.Ticker('{}{}=X'.format(fx_pair[:3], fx_pair[4:]))
+            fx_val = float(fx_ticker.history(start=fx_dt - BDay(1), end=fx_dt)['Close'].iloc[-1])
+            # fx_val = float(self.currencyRates.get_rate(fx_pair[:3], fx_pair[4:], fx_dt))
             fx_rate = FxRate(fx_pair=fx_pair,rate_dt=fx_dt_origin.date(),rate_val=fx_val)
             log_proxy('info', self.logger,
                     '<get_rate>',

@@ -203,14 +203,17 @@ class AccountsHelper:
                 df = df.rename(columns={'Trade date': 'date', 'Description': 'description', 'Value (£)': 'amount'})
                 df['date'] = df.apply(lambda row: row['date'].date(), axis=1)
             elif account_name.lower().find('n26') > -1:
+                parse_date_ = 'Date' if current_file[:20] == 'n26-csv-transactions' else 'Booking Date'
                 dateparse = lambda x: datetime.strptime(x, '%Y-%m-%d')
                 df = pd.read_csv(
                     current_file, 
-                    parse_dates = ['Date'],
-                    date_parser = dateparse)
+                    parse_dates=[parse_date_],
+                    date_parser=dateparse)
                 df['balance'] = -1 
                 df['Amount (EUR)'] = -df['Amount (EUR)']
-                df = df.rename(columns={ 'Date': 'date', 'Payee': 'description', 'Amount (EUR)': 'amount' }) 
+                df = df.rename(columns={
+                    parse_date_: 'date', 'Payee': 'description', 'Amount (EUR)': 'amount',
+                    'Partner Name': 'description'}) 
                 df['date'] = df.apply(lambda row: row['date'].date(), axis=1)
             elif account_name.lower().find('revolut') > -1:
                 if 'account-statement' in current_file:
@@ -326,8 +329,28 @@ class AccountsHelper:
                 df['amount'] = df.fillna('0').apply(
                     lambda row: -float(str(row['amount']).replace(' ', '').replace(',', '.')), axis=1)
                 
-                # temporary remove balance because of latest transactions having wrong balance and creating dupes
-                # df['balance'] = 0
+                # boursorama rearranges latest transactions from last report into new report
+                # so balances are not matching on those transactions and it creates dupes -> remove balance
+                if account_name in ['Bourso_current', 'Bourso_joint']:
+                    df['balance'] = 0
+            elif account_name.lower().startswith('ccf'):
+                dateparse = lambda x: datetime.strptime(x, '%d/%m/%Y').date()
+                df = pd.read_csv(
+                    current_file,
+                    header=0,
+                    delimiter=';',
+                    parse_dates=['Date valeur', 'Date operation'],
+                    date_parser=dateparse).rename(
+                        columns={
+                            'Date operation': 'date',
+                            'Libelle': 'description',
+                            'accountbalance': 'balance'})
+                df['amount'] = df.fillna('0').apply(
+                    lambda row: -float(str(row['Credit']).replace(' ','').replace(',', '.')) 
+                        if float(str(row['Debit']).replace(' ','').replace(',', '.')) == 0
+                        else float(str(row['Debit']).replace(' ','').replace(',', '.')),
+                    axis=1)
+                df['balance'] = -1
         except:
             df = None
             utils.log_proxy('exception', self.logger,
