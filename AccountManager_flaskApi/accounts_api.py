@@ -141,9 +141,8 @@ class AccountsHelper:
                                 else datetime.strptime(x, '%d/%m/%Y')
                         df = pd.read_csv(
                             current_file,
-                            header=0,
-                            parse_dates=['Date'],
-                            date_parser=dateparse)
+                            header=0)
+                        df['Date'] = df['Date'].apply(dateparse)
                         df = df.rename(columns={
                             'Date': 'date', 'Description': 'description', 'Amount': 'amount', 'Montant': 'amount'
                         })
@@ -154,9 +153,8 @@ class AccountsHelper:
                         dateparse = lambda x: datetime.strptime(x, '%d/%m/%Y')
                         df = pd.read_csv(
                             current_file,
-                            names=['date','reference','amount','description','process_date','balance'],
-                            parse_dates=['date'],
-                            date_parser=dateparse)
+                            names=['date','reference','amount','description','process_date','balance'])
+                    df['date'] = df['date'].apply(dateparse)
                     df = df.fillna(-1.)
                     df['date'] = df.apply(lambda row: row['date'].date(), axis=1)
                 elif current_file[-3:] == 'xls':
@@ -165,9 +163,8 @@ class AccountsHelper:
                     df = pd.read_excel(
                         current_file,
                         skiprows=range(int(df.index[df['Unnamed: 0'] == 'Date'].tolist()[0])),
-                        header=1,
-                        parse_dates=['Date'],
-                        date_parser=dateparse)
+                        header=1)
+                    df['Date'] = df['Date'].apply(dateparse)
                     df = df.rename(columns={ 
                         'Amount': 'amount',
                         'Description': 'description',
@@ -179,10 +176,9 @@ class AccountsHelper:
                 dateparse = lambda x: datetime.strptime(x, '%d %b %Y')
                 df = pd.read_csv(
                     current_file,
-                    parse_dates=['Date'],
-                    date_parser = dateparse,
                     skiprows=[0,1,2,3], 
                     encoding = "ISO-8859-1")
+                df['Date'] = df['Date'].apply(dateparse)
                 df['amount'] = df.fillna('0').apply(
                                                 lambda row: -float(row['Paid in'].replace('£','').replace(',','')) 
                                                 if row['Paid out']=='0' 
@@ -194,10 +190,9 @@ class AccountsHelper:
                 dateparse = lambda x: datetime.strptime(x, '%d/%m/%Y')
                 df = pd.read_csv(
                     current_file,  
-                    parse_dates = ['Trade date'], 
-                    date_parser = dateparse,
                     skiprows = [0,1,2,3,4], 
                     encoding = "ISO-8859-1")
+                df['Trade date'] = df['Trade date'].apply(dateparse)
                 df['balance'] = -1
                 df['Value (£)'] = -df['Value (£)']
                 df = df.rename(columns={'Trade date': 'date', 'Description': 'description', 'Value (£)': 'amount'})
@@ -206,9 +201,8 @@ class AccountsHelper:
                 parse_date_ = 'Date' if current_file[:20] == 'n26-csv-transactions' else 'Booking Date'
                 dateparse = lambda x: datetime.strptime(x, '%Y-%m-%d')
                 df = pd.read_csv(
-                    current_file, 
-                    parse_dates=[parse_date_],
-                    date_parser=dateparse)
+                    current_file)
+                df[parse_date_] = df[parse_date_].apply(dateparse)
                 df['balance'] = -1 
                 df['Amount (EUR)'] = -df['Amount (EUR)']
                 df = df.rename(columns={
@@ -220,10 +214,8 @@ class AccountsHelper:
                     dateparse = lambda x: datetime.strptime(x, '%Y-%m-%d %H:%M:%S')
                     df = pd.read_csv(
                         current_file,
-                        sep=',',
-                        parse_dates=['Completed Date'],
-                        date_parser=dateparse
-                    )
+                        sep=',')
+                    df['Completed Date'] = df['Completed Date'].apply(dateparse)
                     df = df.rename(columns={
                         'Balance': 'balance', 'Description': 'description', 'Amount': 'amount'
                     })
@@ -240,9 +232,8 @@ class AccountsHelper:
                                 return datetime.strptime(x, '%d %b %Y')
                     df = pd.read_csv(
                         current_file,
-                        sep = ';',
-                        parse_dates = ['Completed Date'],
-                        date_parser = revolut_dateparse)
+                        sep = ';')
+                    df['Completed Date'] = df['Completed Date'].apply(revolut_dateparse)
                     df = df.rename(columns={ ' Balance (EUR)': 'balance', 'Reference': 'description',
                         'Paid Out (EUR)': 'Money Out', 'Paid In (EUR)': 'Money In'}) 
                     df = df.rename(columns={ ' Balance (GBP)': 'balance', 
@@ -292,9 +283,9 @@ class AccountsHelper:
                         encoding='ISO-8859-1',
                         skiprows=[0,1,2],
                         header=0,
-                        delimiter=';',
-                        parse_dates=['Date Valeur', 'Date Operation'],
-                        date_parser=dateparse)[:-1]
+                        delimiter=';')[:-1]
+                    for c in ['Date Valeur', 'Date Operation']:
+                        df[c] = df[c].apply(dateparse)
                     df = df.rename(
                         columns={
                             'Date Valeur': 'date',
@@ -341,13 +332,13 @@ class AccountsHelper:
                 df = pd.read_csv(
                     current_file,
                     header=0,
-                    delimiter=';',
-                    parse_dates=['Date valeur', 'Date operation'],
-                    date_parser=dateparse).rename(
+                    delimiter=';').rename(
                         columns={
                             'Date operation': 'date',
                             'Libelle': 'description',
                             'accountbalance': 'balance'})
+                for c in ['Date valeur', 'date']:
+                    df[c] = df[c].apply(dateparse)
                 df['amount'] = df.fillna('0').apply(
                     lambda row: -float(str(row['Credit']).replace(' ','').replace(',', '.')) 
                         if float(str(row['Debit']).replace(' ','').replace(',', '.')) == 0
