@@ -181,7 +181,7 @@ def get_balances_for_ccy(fx_helper, accounts_helper,
                             get_type, 
                             balances):
     if get_type == 'current':
-        accounts_df = -periods_df.groupby('account').sum()['amount']
+        accounts_df = -periods_df.groupby('account')['amount'].sum()
         groups_df = periods_df.groupby('group')[['credit_' + ccy, 'debit_' + ccy]].sum()
         total_accounts = 0
         for account in accounts_list:

@@ -319,7 +319,7 @@ class AccountsHelper:
                             'accountbalance': 'balance'
                     })
                 # remove accents
-                cols = df.select_dtypes(include=[np.object]).columns
+                cols = df.select_dtypes(include=[np.object_]).columns
                 df[cols] = df[cols].apply(
                     lambda x: x.str.normalize('NFKD').str.encode('ascii', errors='ignore').str.decode('utf-8'))
                 
@@ -331,8 +331,11 @@ class AccountsHelper:
                 
                 # boursorama rearranges latest transactions from last report into new report
                 # so balances are not matching on those transactions and it creates dupes -> remove balance
+                # mark as tmp opertions with value date as they will be renamed in the next file and would create dupes
                 if account_name in ['Bourso_current', 'Bourso_joint']:
                     df['balance'] = 0
+                    df.loc[df['dateVal'].isna(), 'description'] = 'TMP_' + df.loc[df['dateVal'].isna(), 'description']
+
             elif account_name.lower().startswith('ccf'):
                 dateparse = lambda x: datetime.strptime(x, '%d/%m/%Y').date()
                 df = pd.read_csv(
@@ -370,7 +373,10 @@ class AccountsHelper:
         return df, duplicates
 
     def merge_transactions_df(self, full_df, tmp_df):
-        full_df = full_df.append(tmp_df[tmp_df['is_new'] == True][full_df.columns.values], sort=False, ignore_index=True)
+        full_df = pd.concat([
+            full_df,
+            tmp_df[tmp_df['is_new'] == True][full_df.columns.values]
+        ], sort=False, ignore_index=True)
         return full_df
         
     def get_transactions_from_files(self, account_name, transactions_helper, list_of_files):
