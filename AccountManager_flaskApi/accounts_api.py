@@ -154,7 +154,7 @@ class AccountsHelper:
                         df = pd.read_csv(
                             current_file,
                             names=['date','reference','amount','description','process_date','balance'])
-                    df['date'] = df['date'].apply(dateparse)
+                        df['date'] = df['date'].apply(dateparse)
                     df = df.fillna(-1.)
                     df['date'] = df.apply(lambda row: row['date'].date(), axis=1)
                 elif current_file[-3:] == 'xls':
@@ -198,7 +198,7 @@ class AccountsHelper:
                 df = df.rename(columns={'Trade date': 'date', 'Description': 'description', 'Value (£)': 'amount'})
                 df['date'] = df.apply(lambda row: row['date'].date(), axis=1)
             elif account_name.lower().find('n26') > -1:
-                parse_date_ = 'Date' if current_file[:20] == 'n26-csv-transactions' else 'Booking Date'
+                parse_date_ = 'Date' if path.basename(current_file)[:20] == 'n26-csv-transactions' else 'Booking Date'
                 dateparse = lambda x: datetime.strptime(x, '%Y-%m-%d')
                 df = pd.read_csv(
                     current_file)
