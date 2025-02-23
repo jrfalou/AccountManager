@@ -78,7 +78,9 @@ export default function CurrentBalances(props){
   });
   const classes = useStyles();
 
-  const excludeCurrentAccounts = ['Amex_cashback', 'Amex_gold', 'Cynergy', 'HL_ISA', 'N26_marine', 'Nationwide_ISA', 'Santander_ISA', 'Santander_saver']
+  const excludeCurrentAccounts = [
+    'Amex_cashback', 'Amex_gold', 'Cynergy', 'HL_ISA', 'N26_marine', 'Nationwide_ISA', 'Santander_ISA', 'Santander_saver',
+    'Santander_current', 'Santander_credit', 'Hsbc_current', 'Hsbc_joint', 'Hsbc_vie']
 
   return(
     <Grid container spacing={1} classes={{root: classes.gridStyle}}>
@@ -132,7 +134,7 @@ export default function CurrentBalances(props){
                     displayType={'text'} 
                     thousandSeparator={true} 
                     decimalScale={2}
-                    prefix={'£ '} />
+                    prefix={props.getCurrencyPrefix(row.name)} />
                   </TableCell>
                 </TableRow>
               ))}
