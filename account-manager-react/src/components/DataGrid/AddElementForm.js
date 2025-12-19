@@ -1,18 +1,15 @@
 import React from 'react';
-import Button from '@material-ui/core/Button';
-import TextField from '@material-ui/core/TextField';
-import Dialog from '@material-ui/core/Dialog';
-import DialogActions from '@material-ui/core/DialogActions';
-import DialogContent from '@material-ui/core/DialogContent';
-import DialogContentText from '@material-ui/core/DialogContentText';
-import DialogTitle from '@material-ui/core/DialogTitle';
-import MenuItem from '@material-ui/core/MenuItem';
-import InputLabel from '@material-ui/core/InputLabel';
-import FormControl from '@material-ui/core/FormControl';
-import Select from '@material-ui/core/Select';
-
-import { CancelOutlined } from '@material-ui/icons';
-import AddCircleOutlineOutlinedIcon from '@material-ui/icons/AddCircleOutlineOutlined';
+import Button from '@mui/material/Button';
+import TextField from '@mui/material/TextField';
+import Dialog from '@mui/material/Dialog';
+import DialogActions from '@mui/material/DialogActions';
+import DialogContent from '@mui/material/DialogContent';
+import DialogContentText from '@mui/material/DialogContentText';
+import DialogTitle from '@mui/material/DialogTitle';
+import MenuItem from '@mui/material/MenuItem';
+import InputLabel from '@mui/material/InputLabel';
+import FormControl from '@mui/material/FormControl';
+import Select from '@mui/material/Select';
 
 export default function FormDialog(props) {
   const [open, setOpen] = React.useState(props.open);
@@ -46,7 +43,7 @@ export default function FormDialog(props) {
             }
         
             return (
-              <div>
+              <div key={field || i}>
                 { values !== null ?
                   <FormControl>
                     <InputLabel shrink id={'label' + field}>
@@ -86,7 +83,6 @@ export default function FormDialog(props) {
       </DialogContent>
       <DialogActions>
         <Button onClick={props.onToggle} color="primary">
-          <CancelOutlined />
           Cancel
         </Button>
         <Button color="primary"
@@ -94,7 +90,6 @@ export default function FormDialog(props) {
               props.onSave(props.getModalRow());
               props.onToggle(); 
           }}>
-          <AddCircleOutlineOutlinedIcon />
           Add
         </Button>
       </DialogActions>

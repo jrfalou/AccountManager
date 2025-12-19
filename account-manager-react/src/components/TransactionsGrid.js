@@ -1,11 +1,10 @@
 import React from 'react';
 
 //import from material-ui
-import { TextField, IconButton, Chip, Avatar, Box } from '@material-ui/core';
-import MoreVertIcon from '@material-ui/icons/MoreVert';
+import { TextField, IconButton, Chip, Avatar, Box, SvgIcon } from '@mui/material';
 
 //css styling
-import { makeStyles } from '@material-ui/core/styles';
+import { makeStyles } from '@mui/styles';
 
 //import from my components
 import DataGrid from './DataGrid/MyDataGrid'
@@ -71,7 +70,7 @@ export default function TransactionsGrid(props) {
         cellEditor: 'numberCellEditor',
         cellStyle: params => { return params.value < 0 ? {color: 'green'} : null }
       },
-      { headerNAme: 'Amount', field: 'myamount', type: 'stringColumn', 
+      { headerName: 'Amount', field: 'myamount', type: 'stringColumn', 
         valueGetter: function(params) {
           return (getCurrencyPrefix(params.data.account) + params.data.amount);
         },
@@ -111,6 +110,17 @@ export default function TransactionsGrid(props) {
     return props.transactions.filter(row => {
       return (row.group === 'root_nogroup');
     }).length
+  }
+
+  const exportValueTransform = (colId, row) => {
+    if (colId === 'myamount') {
+      return row.amount;
+    }
+    if (colId === 'date') {
+      const m = moment(row.date, ['YYYY-MM-DD', 'DD/MM/YYYY'], true);
+      return m.isValid() ? m.format('YYYY-MM-DD') : row.date;
+    }
+    return undefined;
   }
 
   //#region modal callbacks
@@ -167,13 +177,17 @@ export default function TransactionsGrid(props) {
   //#endregion
 
   const getHeaderClicker = () => {
+    const MoreVertIcon = (iconProps) => (
+      <SvgIcon {...iconProps}>
+        <path d="M12 6a2 2 0 110-4 2 2 0 010 4zm0 8a2 2 0 110-4 2 2 0 010 4zm0 8a2 2 0 110-4 2 2 0 010 4z" />
+      </SvgIcon>
+    );
     return  (
       <Box 
         flexDirection="column"
         display="flex" 
         alignItems="flex-start"
-        p={1} m={1} 
-        bgcolor="background.paper"
+        p={0} m={0} 
         >
         <MyMenu
           menuContent={[
@@ -225,6 +239,7 @@ export default function TransactionsGrid(props) {
   return (
     <DataGrid
       elementType={props.elementType}   
+      themeMode={props.themeMode}
       //Header props
       getHeaderClicker={getHeaderClicker}                  
       //AgGrid props
@@ -232,6 +247,7 @@ export default function TransactionsGrid(props) {
       allElements={props.transactions}
       onEditedCell={props.onEditedCell}
       quickSearchValue={searchValue}
+      exportValueTransform={exportValueTransform}
       //Modal props
       onInsertToggle={onInsertToggle}
       newElementsModal={newElementsModal}

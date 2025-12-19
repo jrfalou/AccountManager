@@ -1,7 +1,7 @@
 import React from 'react';
 
-//import from mdbreact
-import { MDBBtn } from "mdbreact";
+//import from mui
+import Button from '@mui/material/Button';
 
 //import from my components
 import DataGrid from './DataGrid/MyDataGrid'
@@ -66,18 +66,20 @@ export default function GroupsGrid(props) {
   //#endregion
 
   const getHeaderClicker = () => {
-    return  <MDBBtn 
-              outline color='primary'
+    return  <Button 
+              variant="outlined" 
+              color="primary"
               onClick={onInsertToggle}
-              size='sm'>
+              size="small">
                 New Group
-            </MDBBtn>
+            </Button>
   }
 
   return (
     <DataGrid
       hasFocus={props.hasFocus}
       elementType={props.elementType}
+      themeMode={props.themeMode}
       //Header props
       getHeaderClicker={getHeaderClicker}           
       //AgGrid props

@@ -1,3 +1,6 @@
+@import "ag-grid-community/styles/ag-grid.css";
+@import "ag-grid-community/styles/ag-theme-quartz.css";
+
 body {
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen",
@@ -10,4 +13,25 @@ body {
 code {
   font-family: source-code-pro, Menlo, Monaco, Consolas, "Courier New",
     monospace;
+}
+
+/* AG Grid compact density and smaller typography */
+.ag-theme-quartz,
+.ag-theme-quartz-dark {
+  --ag-font-size: 14px;
+  --ag-grid-size: 3px;              /* reduces paddings/margins */
+  --ag-row-height: 27px;
+  --ag-header-height: 29px;
+  --ag-list-item-height: 25px;
+}
+
+/* Highlight pinned bottom (totals) row */
+.ag-theme-quartz .ag-row-pinned-bottom .ag-cell,
+.ag-theme-quartz-dark .ag-row-pinned-bottom .ag-cell {
+  font-weight: 600;
+  font-size: calc(var(--ag-font-size) + 1px) !important;
+  border-top: 2px solid rgba(0, 0, 0, 0.24) !important;
+}
+.ag-theme-quartz-dark .ag-row-pinned-bottom .ag-cell {
+  border-top-color: rgba(255, 255, 255, 0.30) !important;
 }

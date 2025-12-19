@@ -1,147 +1,157 @@
 import React from 'react';
-import { Paper, Table, TableHead, TableRow, TableCell, TableBody } from '@material-ui/core'
-import Grid from '@material-ui/core/Grid';
-import { makeStyles } from '@material-ui/core/styles';
-
-import MyNumberFormat from './Utils/MyNumberFormat';
+import { Paper, Box, Button } from '@mui/material';
+import Grid from '@mui/material/Grid';
+import { AgGridReact } from 'ag-grid-react';
 
 export default function CurrentBalances(props){
-
-  const useStyles = makeStyles({
-    mainPaper: {
-        margin: 8,
-    },
-    button: {
-        fontSize: '12px',
-        padding: 1,
-        margin: 2,
-    },
-    radioButtonFormControlRoot: {
-        padding: 0,
-        margin: 0,
-    },
-    radioButtonFormControlLabel: {
-        fontSize: '12px',
-        padding: 2,
-        margin: 2,
-    },
-    radioButtonButtonRoot: {
-        padding: 0,
-        margin: 5,
-        // width: 50,
-        // height: 50,
-    },
-    typoStyle: {
-        fontSize: '14px',
-        padding: 4,
-        margin: 1,
-    },
-    gridStyle: {
-        padding: 2,
-    },
-    tableStyle: {
-        // margin: 5,
-    },
-    headerStyle: {
-        fontSize: '14px',
-        fontWeight: 'bold',
-        padding: 2,
-        margin: 0,
-        maxWidth: '2px',
-        minWidth: '1px',
-    },
-    rowIdxStyle: {
-      fontSize: '12px',
-      fontWeight: 'bold',
-      padding: 2,
-      margin: 0,
-      textAlign: 'left',
-      maxWidth: '2px',
-      minWidth: '1px',
-    },
-    cellStyle: {
-      fontSize: '11px',
-      padding: 1,
-      margin: 0,
-      textAlign: 'right',
-      maxWidth: '2px',
-      minWidth: '1px',
-    },
-    cellStyle2: {
-      fontSize: '11px',
-      padding: 2.75,
-      margin: 0,
-      textAlign: 'right',
-      maxWidth: '2px',
-      minWidth: '1px',
-    },
-  });
-  const classes = useStyles();
-
   const excludeCurrentAccounts = [
     'Amex_cashback', 'Amex_gold', 'Cynergy', 'HL_ISA', 'N26_marine', 'Nationwide_ISA', 'Santander_ISA', 'Santander_saver',
-    'Santander_current', 'Santander_credit', 'Hsbc_current', 'Hsbc_joint', 'Hsbc_vie']
+    'Santander_current', 'Santander_credit', 'Hsbc_current', 'Hsbc_joint', 'Hsbc_vie'
+  ];
 
-  return(
-    <Grid container spacing={1} classes={{root: classes.gridStyle}}>
-      <Grid item xs={6}>
-        <Paper>
-          <Table classes={{root: classes.tableStyle}}>
-            <TableHead>
-              <TableRow>
-                <TableCell classes={{head: classes.headerStyle}}>Account</TableCell>
-                <TableCell classes={{head: classes.headerStyle}} align='right'>Balance</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {props.currentBalancesAccounts.filter(row => !excludeCurrentAccounts.includes(row.name)).map(row => (
-                <TableRow key={row.name}>
-                  <TableCell classes={{body: classes.rowIdxStyle}}>
-                    {row.name}
-                  </TableCell>
-                  <TableCell classes={{body: classes.cellStyle}}>
-                  <MyNumberFormat 
-                    value={row.net1} 
-                    displayType={'text'} 
-                    thousandSeparator={true} 
-                    decimalScale={2}
-                    prefix={props.getCurrencyPrefix(row.name)} />
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </Paper>
-      </Grid>
-      <Grid item xs={6}>
-        <Paper>
-          <Table classes={{root: classes.tableStyle}}>
-            <TableHead>
-              <TableRow>
-                <TableCell classes={{head: classes.headerStyle}}>Group</TableCell>
-                <TableCell classes={{head: classes.headerStyle}} align='right'>Balance</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {props.currentBalancesGroupMaster.map(row => (
-                <TableRow key={row.name}>
-                  <TableCell classes={{body: classes.rowIdxStyle}}>
-                    {row.name}
-                  </TableCell>
-                  <TableCell classes={{body: classes.cellStyle}}>
-                  <MyNumberFormat 
-                    value={row.total} 
-                    displayType={'text'} 
-                    thousandSeparator={true} 
-                    decimalScale={2}
-                    prefix={props.getCurrencyPrefix(row.name)} />
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </Paper>
-      </Grid>
-    </Grid>
+  const isDark = props.themeMode !== 'light';
+  const [gridApi, setGridApi] = React.useState();
+
+  const rows = React.useMemo(() => {
+    const acc = (props.currentBalancesAccounts || [])
+      .filter(r => r && r.name !== 'Total' && !excludeCurrentAccounts.includes(r.name))
+      .map(r => ({ accountName: r.name, accountBalance: Number(r.net1) || 0 }));
+    const grp = (props.currentBalancesGroupMaster || [])
+      .filter(r => r && r.name !== 'Total')
+      .map(r => ({ groupName: r.name, groupBalance: Number(r.total) || 0 }));
+    const len = Math.max(acc.length, grp.length);
+    const out = new Array(len).fill(0).map((_, i) => ({
+      accountName: acc[i]?.accountName || '',
+      accountBalance: acc[i]?.accountBalance ?? null,
+      groupName: grp[i]?.groupName || '',
+      groupBalance: grp[i]?.groupBalance ?? null,
+    }));
+    return out;
+  }, [props.currentBalancesAccounts, props.currentBalancesGroupMaster]);
+
+  const columns = React.useMemo(() => {
+    const strongBorder = isDark ? '1px solid rgba(255,255,255,0.30)' : '1px solid rgba(0,0,0,0.24)';
+    return [
+      { headerName: 'Account', field: 'accountName', minWidth: 140, sortable: false, filter: false, resizable: true },
+      { headerName: 'Balance', field: 'accountBalance', type: 'floatColumn', sortable: false, resizable: true,
+        valueFormatter: params => {
+          const v = Number(params.value) || 0;
+          const accName = params.data?.accountName;
+          const prefix = (typeof props.getCurrencyPrefix === 'function' ? props.getCurrencyPrefix(accName) : '');
+          return `${prefix}${v.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        },
+        cellStyle: params => {
+          const v = Number(params.value) || 0;
+          return {
+            textAlign: 'right',
+            color: v >= 0 ? (isDark ? '#66bb6a' : '#2e7d32') : (isDark ? '#ef5350' : '#c62828'),
+            borderRight: strongBorder,
+          };
+        },
+      },
+      { headerName: 'Group', field: 'groupName', minWidth: 140, sortable: false, filter: false, resizable: true },
+      { headerName: 'Balance', field: 'groupBalance', type: 'floatColumn', sortable: false, resizable: true,
+        valueFormatter: params => {
+          const v = Number(params.value) || 0;
+          const grpName = params.data?.groupName;
+          const prefix = (typeof props.getCurrencyPrefix === 'function' ? props.getCurrencyPrefix(grpName) : '');
+          return `${prefix}${v.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        },
+        cellStyle: params => {
+          const v = Number(params.value) || 0;
+          return {
+            textAlign: 'right',
+            color: v >= 0 ? (isDark ? '#66bb6a' : '#2e7d32') : (isDark ? '#ef5350' : '#c62828'),
+          };
+        },
+      },
+    ];
+  }, [props, isDark]);
+
+  const onGridReady = React.useCallback((params) => {
+    setGridApi(params.api);
+    params.api.setGridOption && params.api.setGridOption('rowData', rows);
+    params.api.setGridOption && params.api.setGridOption('columnDefs', columns);
+    // Fit to container
+    params.api.sizeColumnsToFit();
+  }, [rows, columns]);
+
+  const onGridResized = React.useCallback(() => {
+    if (gridApi && gridApi.sizeColumnsToFit){
+      gridApi.sizeColumnsToFit();
+    }
+  }, [gridApi]);
+
+  const onColumnsChanged = React.useCallback(() => {
+    if (gridApi && gridApi.sizeColumnsToFit){
+      gridApi.sizeColumnsToFit();
+    }
+  }, [gridApi]);
+
+  const handleExport = React.useCallback(() => {
+    if (!gridApi) return;
+    gridApi.exportDataAsCsv({
+      fileName: 'current_balances.csv',
+      allColumns: true
+    });
+  }, [gridApi]);
+
+  const totals = React.useMemo(() => {
+    let accSum = 0;
+    let grpSum = 0;
+    rows.forEach(r => {
+      if (typeof r.accountBalance === 'number') accSum += r.accountBalance;
+      if (typeof r.groupBalance === 'number') grpSum += r.groupBalance;
+    });
+    return { accSum, grpSum };
+  }, [rows]);
+
+  const gridOptions = React.useMemo(() => ({
+    rowSelection: 'none',
+    suppressRowClickSelection: true,
+    pagination: false,
+    rowHeight: 26,
+    headerHeight: 28,
+    autoSizeStrategy: { type: 'fitGridWidth' },
+    defaultColDef: {
+      editable: false,
+      sortable: false,
+      filter: false,
+      resizable: true,
+      minWidth: 60,
+      flex: 1,
+    },
+    onGridReady: onGridReady,
+    onGridSizeChanged: onGridResized,
+    onFirstDataRendered: onGridResized,
+    onDisplayedColumnsChanged: onColumnsChanged,
+    suppressCsvExport: false,
+    suppressHorizontalScroll: true,
+    // Compact density is handled via CSS variables in index.css
+  }), [onGridReady, onGridResized, onColumnsChanged]);
+
+  return (
+    <Paper sx={{ p: 1 }}>
+      <Box display="flex" justifyContent="space-between" alignItems="center" mb={1}>
+        {/* <Box component="span" sx={{ fontWeight: 600 }}>Current Balances</Box> */}
+        <Button variant="outlined" size="small" onClick={handleExport} disabled={!gridApi}>
+          Export CSV
+        </Button>
+      </Box>
+      <div className={isDark ? 'ag-theme-quartz-dark' : 'ag-theme-quartz'} style={{ width: '100%' }}>
+        <AgGridReact
+          gridOptions={gridOptions}
+          rowData={rows}
+          columnDefs={columns}
+          pinnedBottomRowData={[{
+            accountName: 'Total',
+            accountBalance: totals.accSum,
+            groupName: 'Total',
+            groupBalance: totals.grpSum,
+          }]}
+          domLayout="autoHeight"
+        />
+      </div>
+    </Paper>
   );
 }

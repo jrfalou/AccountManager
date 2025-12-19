@@ -1,21 +1,18 @@
 import React from 'react';
-import { Paper, Button, Typography } from '@material-ui/core'
-import Grid from '@material-ui/core/Grid';
-import FormControlLabel from '@material-ui/core/FormControlLabel';
-import FormControl from '@material-ui/core/FormControl';
-import Radio from '@material-ui/core/Radio';
-import RadioGroup from '@material-ui/core/RadioGroup';
-import FormLabel from '@material-ui/core/FormLabel';
-import RadioButtonUncheckedIcon from '@material-ui/icons/RadioButtonUnchecked';
-import RadioButtonCheckedIcon from '@material-ui/icons/RadioButtonChecked';
-// import Typography from '@material-ui/core/Typography';
-import { makeStyles } from '@material-ui/core/styles';
-import { withStyles } from '@material-ui/core/styles';
-import MuiExpansionPanel from '@material-ui/core/ExpansionPanel';
-import MuiExpansionPanelSummary from '@material-ui/core/ExpansionPanelSummary';
-import MuiExpansionPanelDetails from '@material-ui/core/ExpansionPanelDetails';
+import { Paper, Button, Typography } from '@mui/material'
+import Grid from '@mui/material/Grid';
+import FormControlLabel from '@mui/material/FormControlLabel';
+import FormControl from '@mui/material/FormControl';
+import Radio from '@mui/material/Radio';
+import RadioGroup from '@mui/material/RadioGroup';
+import FormLabel from '@mui/material/FormLabel';
 
-import ElementSummary from './ElementSummary';
+// import Typography from '@material-ui/core/Typography';
+import { makeStyles, withStyles } from '@mui/styles';
+import MuiAccordion from '@mui/material/Accordion';
+import MuiAccordionSummary from '@mui/material/AccordionSummary';
+import MuiAccordionDetails from '@mui/material/AccordionDetails';
+
 import ElementSummary2 from './ElementSummary2';
 import CurrentBalances from './CurrentBalances';
 
@@ -59,7 +56,7 @@ class MasterGroupSummary{
     }
 }
 
-const ExpansionPanel = withStyles({
+const Accordion = withStyles({
     root: {
       border: '1px solid rgba(0, 0, 0, .125)',
       boxShadow: 'none',
@@ -74,9 +71,9 @@ const ExpansionPanel = withStyles({
       },
     },
     expanded: {},
-  })(MuiExpansionPanel);
+  })(MuiAccordion);
   
-  const ExpansionPanelSummary = withStyles({
+  const AccordionSummary = withStyles({
     root: {
       backgroundColor: 'rgba(128, 128, 128, .03)',
       borderBottom: '1px solid rgba(0, 0, 0, .125)',
@@ -92,13 +89,13 @@ const ExpansionPanel = withStyles({
       },
     },
     expanded: {},
-  })(MuiExpansionPanelSummary);
+  })(MuiAccordionSummary);
   
-  const ExpansionPanelDetails = withStyles(theme => ({
+  const AccordionDetails = withStyles(theme => ({
     root: {
       padding: theme.spacing(2),
     },
-  }))(MuiExpansionPanelDetails);
+  }))(MuiAccordionDetails);
 
 export default function TransactionsSummary(props) {
     const [startDate1, setStartDate1] = React.useState(new Date(moment(props.filterDates[0]['start_date']).format('YYYY/MM/DD')));
@@ -198,11 +195,11 @@ export default function TransactionsSummary(props) {
         props.setDates(stDt1, edDt1, stDt2, edDt2);
     }
 
-    const DateCustomInput = ({ value, onClick }) => (
-        <Button variant="outlined" onClick={onClick} className={classes.button}>
+    const DateCustomInput = React.forwardRef(({ value, onClick }, ref) => (
+        <Button variant="outlined" onClick={onClick} className={classes.button} ref={ref}>
             {value}
         </Button>
-    );
+    ));
 
     const useStyles = makeStyles({
         mainPaper: {
@@ -282,7 +279,7 @@ export default function TransactionsSummary(props) {
                     <Grid container spacing={1}>
                         <Grid item>
                             <Paper>
-                                <Typography variant="h1" classes={{root: classes.typoStyle}}>Main Period</Typography>
+                                <Typography variant="subtitle1" classes={{root: classes.typoStyle}}>Main Period</Typography>
                                 <DatePicker
                                     selected={startDate1}
                                     onChange={date => {
@@ -317,7 +314,7 @@ export default function TransactionsSummary(props) {
                         </Grid>
                         <Grid item>
                             <Paper>
-                                <Typography variant="h1" classes={{root: classes.typoStyle}}>Secondary Period</Typography>
+                                <Typography variant="subtitle1" classes={{root: classes.typoStyle}}>Secondary Period</Typography>
                                 <DatePicker
                                     selected={startDate2}
                                     onChange={date => {
@@ -357,13 +354,7 @@ export default function TransactionsSummary(props) {
                                 <RadioGroup name="params" value={summaryMode} onChange={handleSummaryModeChange} row={true}>
                                     <FormControlLabel 
                                         value="Full" 
-                                        control={
-                                            <Radio 
-                                                icon={<RadioButtonUncheckedIcon fontSize='small'/>} 
-                                                checkedIcon={<RadioButtonCheckedIcon fontSize='small'/>} 
-                                                classes={{root: classes.radioButtonButtonRoot}}
-                                            />
-                                        } 
+                                        control={<Radio classes={{root: classes.radioButtonButtonRoot}} />}
                                         label="Full" 
                                         classes={{
                                             root: classes.radioButtonFormControlRoot,
@@ -371,13 +362,7 @@ export default function TransactionsSummary(props) {
                                         }}/>
                                     <FormControlLabel 
                                         value="Month" 
-                                        control={
-                                            <Radio 
-                                                icon={<RadioButtonUncheckedIcon fontSize='small'/>} 
-                                                checkedIcon={<RadioButtonCheckedIcon fontSize='small'/>} 
-                                                classes={{root: classes.radioButtonButtonRoot}}
-                                            />
-                                        } 
+                                        control={<Radio classes={{root: classes.radioButtonButtonRoot}} />}
                                         label="Month" 
                                         classes={{
                                             root: classes.radioButtonFormControlRoot,
@@ -385,13 +370,7 @@ export default function TransactionsSummary(props) {
                                         }}/>
                                     <FormControlLabel 
                                         value="Week" 
-                                        control={
-                                            <Radio 
-                                                icon={<RadioButtonUncheckedIcon fontSize='small'/>} 
-                                                checkedIcon={<RadioButtonCheckedIcon fontSize='small'/>} 
-                                                classes={{root: classes.radioButtonButtonRoot}}
-                                            />
-                                        } 
+                                        control={<Radio classes={{root: classes.radioButtonButtonRoot}} />}
                                         label="Week" 
                                         classes={{
                                             root: classes.radioButtonFormControlRoot,
@@ -404,42 +383,45 @@ export default function TransactionsSummary(props) {
                     </Grid>
                 </Grid>
                 <Grid item xs={12}>
-                    <ExpansionPanel square expanded={expanded === 'currentPanel'} onChange={handleChange('currentPanel')}>
-                        <ExpansionPanelSummary>  {/*aria-controls="panel1d-content" id="panel1d-header">*/}
+                    <Accordion square expanded={expanded === 'currentPanel'} onChange={handleChange('currentPanel')}>
+                        <AccordionSummary>  {/*aria-controls="panel1d-content" id="panel1d-header">*/}
                             <Typography>Current Balances</Typography>
-                        </ExpansionPanelSummary>
-                        <ExpansionPanelDetails>
+                        </AccordionSummary>
+                        <AccordionDetails>
                             <CurrentBalances
                                 currentBalancesGroupMaster={currentBalancesGroupMaster}
                                 currentBalancesAccounts={props.currentBalancesAccounts}
-                                getCurrencyPrefix={props.getCurrencyPrefix}>
+                                getCurrencyPrefix={props.getCurrencyPrefix}
+                                themeMode={props.themeMode}>
                             </CurrentBalances>
-                        </ExpansionPanelDetails>
-                    </ExpansionPanel>
-                    <ExpansionPanel square expanded={expanded === 'accountsPanel'} onChange={handleChange('accountsPanel')}>
-                        <ExpansionPanelSummary aria-controls="panel2d-content" id="panel2d-header">
-                            <Typography>Accounts Summary</Typography>
-                        </ExpansionPanelSummary>
-                        <ExpansionPanelDetails>
-                            <ElementSummary
-                                elementType='Account'
-                                filteredBalances={props.filteredBalancesAccounts}
-                                summaryDivisor={summaryDivisor}>
-                            </ElementSummary>
-                        </ExpansionPanelDetails>
-                    </ExpansionPanel>
-                    <ExpansionPanel square expanded={expanded === 'groupsPanel'} onChange={handleChange('groupsPanel')}>
-                        <ExpansionPanelSummary aria-controls="panel3d-content" id="panel3d-header">
+                        </AccordionDetails>
+                    </Accordion>
+                    <Accordion square expanded={expanded === 'groupsPanel'} onChange={handleChange('groupsPanel')}>
+                        <AccordionSummary aria-controls="panel3d-content" id="panel3d-header">
                             <Typography>Groups Summary</Typography>
-                        </ExpansionPanelSummary>
-                        <ExpansionPanelDetails>
+                        </AccordionSummary>
+                        <AccordionDetails>
                             <ElementSummary2
                                 elementType='Group'
                                 filteredBalances={filteredBalancesGroupMaster}
-                                summaryDivisor={summaryDivisor}>
+                                summaryDivisor={summaryDivisor}
+                                themeMode={props.themeMode}>
                             </ElementSummary2>
-                        </ExpansionPanelDetails>
-                    </ExpansionPanel>
+                        </AccordionDetails>
+                    </Accordion>
+                    <Accordion square expanded={expanded === 'accountsPanel'} onChange={handleChange('accountsPanel')}>
+                        <AccordionSummary aria-controls="panel2d-content" id="panel2d-header">
+                            <Typography>Accounts Summary</Typography>
+                        </AccordionSummary>
+                        <AccordionDetails>
+                            <ElementSummary2
+                                elementType='Account'
+                                filteredBalances={props.filteredBalancesAccounts}
+                                summaryDivisor={summaryDivisor}
+                                themeMode={props.themeMode}>
+                            </ElementSummary2>
+                        </AccordionDetails>
+                    </Accordion>
                 </Grid>
             </Grid>
         </Paper>

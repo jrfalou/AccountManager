@@ -4,10 +4,10 @@ import { confirmAlert } from 'react-confirm-alert';
 
 //import from material-ui
 // import { makeStyles } from '@material-ui/core/styles';
-import Grid from '@material-ui/core/Grid';
-import { Paper, Chip, Avatar, Box } from '@material-ui/core';
+import Grid from '@mui/material/Grid';
+import { Paper, Chip, Avatar, Box, Button } from '@mui/material';
 
-import { makeStyles } from '@material-ui/core/styles';
+
 
 //import from my components
 import FormDialog from './AddElementForm'
@@ -17,20 +17,13 @@ import MyMenu from '../Utils/MyMenu'
 
 //import from AgGrid
 import { AgGridReact } from 'ag-grid-react';
-import 'ag-grid-community/dist/styles/ag-grid.css';
-import 'ag-grid-community/dist/styles/ag-theme-balham.css';
 
-//import from mdbreact
-// import { MDBBtn } from 'mdbreact';
 
-//import temp
-// import moment from 'moment';
 
 export default function ElementsGrid(props) {
     const [elementType] = React.useState(props.elementType);
     const [newElementsModal, setNewElementsModal] = React.useState(props.newElementsModal);
     const [gridOptionsApi, setGridOptionsApi] = React.useState();
-    const [gridColumnsApi, setGridColumnsApi] = React.useState();
     const [selectedRows, setSelectedRows] = React.useState([]);
     
     //selected menu
@@ -39,41 +32,74 @@ export default function ElementsGrid(props) {
     React.useEffect(() => {
         setNewElementsModal(props.newElementsModal);
         if (gridOptionsApi){
-            gridOptionsApi.setQuickFilter(props.quickSearchValue);
-            gridOptionsApi.setColumnDefs(props.columnDefs);
+            if (props.quickSearchValue !== undefined) {
+                gridOptionsApi.setGridOption && gridOptionsApi.setGridOption('quickFilterText', props.quickSearchValue);
+            }
+            if (props.columnDefs) {
+                gridOptionsApi.setGridOption && gridOptionsApi.setGridOption('columnDefs', props.columnDefs);
+            }
             setSelectedRows(gridOptionsApi.getSelectedRows());
         }
-        if (gridColumnsApi || props.hasFocus){
-            var visibleCols = [];
-            gridColumnsApi.getAllColumns().map(col => {
-                if (col['visible']){
-                    visibleCols.push(col['colId']);
-                }
-                return null;
-            })
-            gridColumnsApi.autoSizeColumns(visibleCols);
+        if (gridOptionsApi || props.hasFocus){
+            // Fit columns to available grid width
+            if (gridOptionsApi.sizeColumnsToFit) {
+                gridOptionsApi.sizeColumnsToFit();
+            }
         }
     }, [props.newElementsModal, 
         props.quickSearchValue, 
         props.columnDefs,
         props.hasFocus, 
-        gridOptionsApi, 
-        gridColumnsApi]);
+        gridOptionsApi]);
 
-    const useStyles = makeStyles({
-        chip: {
-            margin: 5,
-        },
-    });
-    const classes = useStyles();
+
 
     const onGridReady  = params => {
         setGridOptionsApi(params.api);
-        setGridColumnsApi(params.columnApi);
+        // Ensure grid fills available width on first render
+        if (params.api && params.api.sizeColumnsToFit) {
+            params.api.sizeColumnsToFit();
+        }
     };
 
     const onSelectionChanged = params => {
         setSelectedRows(params.api.getSelectedRows());
+    };
+
+    const handleExportCsv = () => {
+        if (!gridOptionsApi) {
+            return;
+        }
+        const today = new Date();
+        const yyyy = today.getFullYear();
+        const mm = String(today.getMonth() + 1).padStart(2, '0');
+        const dd = String(today.getDate()).padStart(2, '0');
+
+        gridOptionsApi.exportDataAsCsv({
+            fileName: `transactions_${yyyy}-${mm}-${dd}.csv`,
+            allColumns: false, // only visible columns
+            processCellCallback: params => {
+                const colId = params.column.getColId();
+                if (typeof props.exportValueTransform === 'function' && params.node && params.node.data) {
+                    const transformed = props.exportValueTransform(colId, params.node.data);
+                    if (typeof transformed !== 'undefined') {
+                        return transformed;
+                    }
+                }
+                if (colId === 'myamount' && params.node && params.node.data) {
+                    return params.node.data.amount;
+                }
+                return params.value;
+            },
+            processHeaderCallback: params => {
+                const colId = params.column.getColId();
+                if (colId === 'myamount') {
+                    return 'Amount';
+                }
+                const def = params.column.getColDef();
+                return (def && def.headerName) ? def.headerName : colId;
+            },
+        });
     };
 
     const confirmDeletion = () => {
@@ -113,14 +139,21 @@ export default function ElementsGrid(props) {
         suppressRowClickSelection:true,
         paginationAutoPageSize:true,
         pagination: true,
+        rowHeight: 26,
+        headerHeight: 28,
+        autoSizeStrategy: { type: 'fitGridWidth' },
         columnDefs: props.columnDefs,
         multiSortKey: 'ctrl',
         enableBrowserTooltips: true,
-        filter: true,
 
-        frameworkComponents: {
-            'numberCellRenderer': NumberCellRenderer,
-            'numberCellEditor': NumberCellEditor,
+        components: {
+            numberCellRenderer: NumberCellRenderer,
+            numberCellEditor: NumberCellEditor,
+        },
+
+        defaultColDef: {
+            filter: true,
+            minWidth: 60,
         },
 
         columnTypes: {
@@ -170,26 +203,29 @@ export default function ElementsGrid(props) {
 
         // events
         onGridReady: onGridReady,
+        onGridSizeChanged: params => {
+            if (params.api && params.api.sizeColumnsToFit) {
+                params.api.sizeColumnsToFit();
+            }
+        },
         onSelectionChanged: onSelectionChanged,
     }
 
 
-    // const useStyles = makeStyles({
-    //     chip: {
-    //         alignText: 'right',
-    //         // height: '10px',
-    //         // width: '50px',
-    //     },
-    //   });
-    //   const classes = useStyles();
-    
+
     return (
         <Paper>
             <div>
-                <Paper>
+                <Paper style={{ borderBottom: '1px solid rgba(0,0,0,0.12)' }}>
                     <Grid container>
                         <Grid item xs={6}>
-                            {props.getHeaderClicker()}
+                            <Box 
+                                flexDirection="column"
+                                display="flex" 
+                                alignItems="flex-start"
+                                p={0} m={0}>
+                                {props.getHeaderClicker()}
+                            </Box>
                         </Grid>
                         <Grid item xs={6}>
                             <Box 
@@ -197,9 +233,7 @@ export default function ElementsGrid(props) {
                                 display="flex" 
                                 alignItems="flex-end"
                                 justifyContent="flex-end"  
-                                p={1} m={1} 
-                                bgcolor="background.paper"
-                                css={{ height: 100 }}>
+                                p={1} m={1}>
                             {
                                 (selectedRows.length) ? 
                                     <MyMenu
@@ -220,7 +254,7 @@ export default function ElementsGrid(props) {
                                                 clickable
                                                 onClick= { event => setAnchorEl(event.currentTarget) }
                                                 color="secondary"
-                                                className={classes.chip}
+                                                sx={{ m: '5px' }}
                                         /> }>
                                     </MyMenu>
                                 : null
@@ -238,7 +272,7 @@ export default function ElementsGrid(props) {
                                         clickable
                                         onClick= { () => { props.updateDbElements(elementType); } }
                                         color="secondary"
-                                        className={classes.chip}
+                                        sx={{ m: '5px' }}
                                     />
                                 :
                                 <Chip
@@ -247,7 +281,7 @@ export default function ElementsGrid(props) {
                                     avatar={<Avatar>T</Avatar>}
                                     label={'TOTAL (' + props.allElements.length + ')'}
                                     color="primary"
-                                    className={classes.chip}
+                                    sx={{ m: '5px' }}
                                 />
                             }
                             </Box>
@@ -262,13 +296,20 @@ export default function ElementsGrid(props) {
                         onToggle={props.onInsertToggle}>
                     </FormDialog>
                 </Paper>
+                <Box p={0} m={0} mt={1}>
+                    <Button 
+                        variant="outlined" 
+                        color="primary" 
+                        size="small"
+                        onClick={handleExportCsv}
+                        disabled={!gridOptionsApi}>
+                        Export CSV
+                    </Button>
+                </Box>
             </div>
             <div 
-                className="ag-theme-balham-dark" //"ag-theme-balham"
-                style={{ 
-                height: '600px', 
-                /*width: '600px'*/ }} 
-            >
+                className={props.themeMode === 'light' ? "ag-theme-quartz" : "ag-theme-quartz-dark"}
+                style={{ height: '75vh', width: '100%' }}>
                 <AgGridReact
                     gridOptions={gridOptions}
                     rowData={props.allElements}>

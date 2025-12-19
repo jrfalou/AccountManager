@@ -1,12 +1,10 @@
-import 'devextreme/dist/css/dx.common.css';
-import 'devextreme/dist/css/dx.light.css';
-// import 'devextreme/dist/css/dx.common.css';
-// import 'devextreme/dist/css/dx.light.css';
+
 //external libraries imports
 import React, { Component } from 'react'
 
 //import material-ui components
-import { Paper, Grid, AppBar, Tabs, Tab } from '@material-ui/core'
+import { Paper, Grid, AppBar, Tabs, Tab, FormControlLabel, Switch, CssBaseline } from '@mui/material'
+import { createTheme, ThemeProvider } from '@mui/material/styles'
 
 //import my components
 import TransactionsGrid from './components/TransactionsGrid'
@@ -22,6 +20,7 @@ class App extends Component {
   constructor(props){
     super(props);
     this.state={
+      themeMode: 'dark',
       mainCcy:'EUR',
       dbTransactions:[],
       allTransactions:[],
@@ -51,6 +50,10 @@ class App extends Component {
     }
   }
 
+  toggleTheme = () => {
+    this.setState({ themeMode: this.state.themeMode === 'dark' ? 'light' : 'dark' });
+  }
+
   getAllList = (eltType) => {
     var allElements = [];
     if (eltType ==='transactions'){
@@ -76,28 +79,13 @@ class App extends Component {
   }
 
   getCurrencyPrefix = (accountName) => {
-    if (this.state.allAccounts === null){
+    if (!accountName || !this.state.allAccounts || !this.state.allAccounts.length){
       return '';
-    } else if (!(accountName in this.state.accountToCcyPrefix)){
-      var ccy = '';
-      for (var accId in this.state.allAccounts){
-        if (this.state.allAccounts[accId]['name'] === accountName){
-          ccy = this.state.allAccounts[accId]['currency'];
-          break;
-        }
-      }
-      var ccyMap = {
-        'EUR': '€ ',
-        'GBP': '£ ',
-        'USD': '$ '
-      };
-      var newMap = this.state.accountToCcyPrefix;
-      newMap[accountName] = ccyMap[ccy];
-      this.setState({
-        accountToCcyPrefix: newMap,
-      });
     }
-    return this.state.accountToCcyPrefix[accountName];
+    const acc = this.state.allAccounts.find(a => a && a.name === accountName);
+    const ccy = acc ? acc.currency : '';
+    const ccyMap = { 'EUR': '€ ', 'GBP': '£ ', 'USD': '$ ' };
+    return ccyMap[ccy] || '';
   }
 
   //#region fetch from/to flask distant Api
@@ -331,20 +319,54 @@ class App extends Component {
   //#endregion
 
   render() {
+    const theme = createTheme({
+      palette: { 
+        mode: this.state.themeMode,
+        background: {
+          default: this.state.themeMode === 'dark' ? '#121212' : '#fafafa',
+        },
+      },
+      typography: {
+        fontSize: 14,
+      },
+      components: {
+        MuiButton: { defaultProps: { size: 'small' } },
+        MuiTextField: { defaultProps: { size: 'small' } },
+        MuiIconButton: { defaultProps: { size: 'small' } },
+        MuiChip: { defaultProps: { size: 'small' } },
+        MuiFormControl: { defaultProps: { margin: 'dense' } },
+        MuiRadio: { defaultProps: { size: 'small' } },
+        MuiTabs: { defaultProps: { variant: 'standard' } },
+        MuiTab: { defaultProps: { iconPosition: 'start' } },
+      },
+    });
     return (
+      <ThemeProvider theme={theme}>
+      <CssBaseline />
       <div> 
         <AppBar position="static">
-          <Tabs value={this.state.selectedTab} onChange={this.handleTabChange} aria-label="simple tabs example">
-            <Tab label="Transactions" {...this.a11yProps(0)} />
-            <Tab label="Analysis" {...this.a11yProps(1)} />
-            <Tab label="Ref Data" {...this.a11yProps(2)} />
-          </Tabs>
+          <Grid container alignItems={'center'}>
+            <Grid item xs={9}>
+              <Tabs value={this.state.selectedTab} onChange={this.handleTabChange} aria-label="simple tabs example">
+                <Tab label="Transactions" {...this.a11yProps(0)} />
+                <Tab label="Analysis" {...this.a11yProps(1)} />
+                <Tab label="Ref Data" {...this.a11yProps(2)} />
+              </Tabs>
+            </Grid>
+            <Grid item xs={3} style={{ display: 'flex', justifyContent: 'flex-end', paddingRight: 8 }}>
+              <FormControlLabel
+                control={<Switch checked={this.state.themeMode === 'dark'} onChange={this.toggleTheme} color="default" />}
+                label={this.state.themeMode === 'dark' ? 'Dark' : 'Light'}
+              />
+            </Grid>
+          </Grid>
         </AppBar>   
         <TabPanel value={this.state.selectedTab} index={0}>
           <Paper>
             <Grid container spacing={1} alignItems={'flex-start'}>
               <Grid item xs={6}>
                 <TransactionsGrid 
+                  themeMode={this.state.themeMode}
                   hasFocus={this.state.selectedTab === 0}
                   elementType='transactions'
                   //AgGrid props
@@ -365,6 +387,7 @@ class App extends Component {
               </Grid>
               <Grid item xs={6}>
                 <TransactionsSummary 
+                  themeMode={this.state.themeMode}
                   groups={this.state.allGroups}
                   getCurrencyPrefix={this.getCurrencyPrefix}
                   currentBalancesAccounts={this.state.currentBalances[this.state.mainCcy]['accounts']}
@@ -385,6 +408,7 @@ class App extends Component {
             <Grid container spacing={2} alignItems={'flex-start'}>
               <Grid item xs={9}>
                 <AccountsGrid 
+                  themeMode={this.state.themeMode}
                   hasFocus={this.state.selectedTab === 2}
                   elementType='accounts'
                   //AgGrid props
@@ -401,6 +425,7 @@ class App extends Component {
               </Grid>
               <Grid item xs={3}>
                 <GroupsGrid 
+                  themeMode={this.state.themeMode}
                   hasFocus={this.state.selectedTab === 2}
                   elementType='groups'
                   //AgGrid props
@@ -418,6 +443,7 @@ class App extends Component {
           </Paper>
         </TabPanel>
       </div>
+      </ThemeProvider>
     )
   }
 }

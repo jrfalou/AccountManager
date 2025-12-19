@@ -1,81 +1,95 @@
-## What to do after clone?
-1. npm install
-2. npx -p devextreme-cli devextreme add devextreme-react
-3. npm start
+# Introduction
+AccountManager_JS (Web GUI) is a React‑based interface for managing accounts, transactions, and groups. It provides fast, spreadsheet‑like data grids and visual summaries so you can explore, edit, and export your financial data with confidence.
 
-## What you can run if feeling brave
-1. npm update
-2. npm audit fix
+Key capabilities:
+- AG Grid–powered tables with inline editing, multi‑column filter/sort, quick search, and CSV export (visible columns/rows).
+- Summaries and charts: dual donut charts bound to the grid’s current state (filter/sort/quick search) for Net1 and Net2.
+- Grouping: view balances by group/subgroup; donut drilldown can navigate from groups to subgroups.
+- Consistent numeric formatting (thousand separators, 2 decimals) with the current currency prefix.
+- Import/refresh data from files while preserving existing semantics.
 
-## Finally build prod version
-1. npm run build
-2. npm install -g serve
+Tech stack: React 18, Vite, MUI v5, AG Grid v31 (Quartz), ECharts 5, moment.
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+Status: Migrated to Vite/React 18/MUI v5, upgraded AG Grid to v31 Quartz, replaced `ElementSummary` with `ElementSummary2`, added compact 12px body text and grid density, and bound donuts to the grid state.
 
-## Available Scripts
+Development
+- Dev: `npm run dev` (http://localhost:3000/)
+- Build: `npm run build` → outputs `dist/`
+- Preview static build: `npm run preview`
 
-In the project directory, you can run:
+# Theming
 
-### `npm start`
+- App‑level light/dark toggle switches MUI palette and AG Grid theme class.
+- AG Grid: light = `ag-theme-quartz`, dark = `ag-theme-quartz-dark`.
+- Only `ag-grid.css` and `ag-theme-quartz.css` are imported; dark is enabled via container class (future‑proof per AG Grid docs).
+- Compact grid variables applied for both themes (12px font, 26px row height, 28px header).
 
-Runs the app in the development mode.<br />
-Open [http://localhost:3000](http://localhost:3000) to view it in the browser.
+# Grids and Charts
+Formatting
+- Columns fit container width and re‑fit on grid resize.
+- Compact density: 12px grid font, 26px rows, 28px headers; sensible `minWidth` defaults.
+- Semantic dividers in `ElementSummary2`.
 
-The page will reload if you make edits.<br />
-You will also see any lint errors in the console.
+Donuts
+- Slices use absolute values; color reflects sign (green/red).
+- Tooltips show signed values with currency and percent of the visible total.
+- Emphasis labels tuned for compact UI.
 
-### `npm test`
 
-Launches the test runner in the interactive watch mode.<br />
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+# Current Work
+No outstanding items from the previous plan.
 
-### `npm run build`
+## Potential Improvements
+- Consider migrating from `moment` in the future if helpful.
+- Explore AG Grid Theme Builder for a bespoke theme, if needed.
 
-Builds the app for production to the `build` folder.<br />
-It correctly bundles React in production mode and optimizes the build for the best performance.
+# Build & Run Options
 
-The build is minified and the filenames include the hashes.<br />
-Your app is ready to be deployed!
+## Vite
+- Dev: `npm run dev`
+- Build: `npm run build` → `dist/`
+- Serve: `npx serve -s dist -l 3000`
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+## WebView Host (single icon + logs)
+Path: `account-manager-react/AccountManagerWebHost`
+- `dotnet restore`
+- `dotnet run`
+- Automatically finds the React root (looks for `dist`) and serves it with `npx serve`. Logs are shown in‑app; press F9 to toggle.
 
-### `npm run eject`
+Publish and pin (one‑time, to get a taskbar icon)
+- Build UI first: `npm run build` (creates `dist/`)
+- Publish the host:
+  - `cd account-manager-react/AccountManagerWebHost`
+  - Recommended: `dotnet publish -c Release -r win-x64 -p:PublishSingleFile=true --self-contained false`
+  - Optional (no .NET runtime needed): add `--self-contained true` (larger exe)
+- Pin the exe:
+  - `bin/Release/net10.0-windows/win-x64/publish/AccountManagerWebHost.exe` → Right‑click → Pin to taskbar
 
-**Note: this is a one-way operation. Once you `eject`, you can’t go back!**
+Notes
+- If the embedded browser is blank or you are prompted, install “Microsoft Edge WebView2 Runtime (Evergreen)” once.
+- After pinning: for UI changes, just run `npm run build` again; no need to re‑pin.
 
-If you aren’t satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
-
-Instead, it will copy all the configuration files and the transitive dependencies (Webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you’re on your own.
-
-You don’t have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn’t feel obligated to use this feature. However we understand that this tool wouldn’t be useful if you couldn’t customize it when you are ready for it.
-
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: https://facebook.github.io/create-react-app/docs/code-splitting
-
-### Analyzing the Bundle Size
-
-This section has moved here: https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size
-
-### Making a Progressive Web App
-
-This section has moved here: https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app
-
-### Advanced Configuration
-
-This section has moved here: https://facebook.github.io/create-react-app/docs/advanced-configuration
-
-### Deployment
-
-This section has moved here: https://facebook.github.io/create-react-app/docs/deployment
-
-### `npm run build` fails to minify
-
-This section has moved here: https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify
+Replicating this in another repo — info to provide
+- Project basics
+  - Repo path and preferred host location (e.g., `<repo>/web/AccountManagerWebHost`)
+  - App/window title and default/min window size
+  - .NET target (e.g., `net10.0-windows`) and publish mode (self‑contained vs framework‑dependent)
+- Static UI details
+  - Root folder that will contain `dist/` and the build command (e.g., `npm run build`)
+  - Serve port (default 3000) and whether to use `npx serve` (or another static server)
+- Theming/UX
+  - Light/dark toggle behavior or OS auto
+  - App icon `.ico` to embed
+  - Logs pane preferences (visible by default, toggle hotkey, auto‑scroll)
+- Environment/constraints
+  - Env vars/proxy requirements
+  - AV/EDR restrictions (we publish with .NET; no PS‑to‑EXE)
+  - Code‑signing needs (if any)
+- Summary to give to agent:
+  - Repo path and desired host folder (e.g., <repo>/web/Host)
+  - Web root (where dist will live) and build command (e.g., npm run build)
+  - Icon .ico path, window title, default/min window size
+  - Port (default 3000), serve choice (npx serve or other)
+  - .NET target (e.g., net10.0-windows) and publish mode (self-contained or not)
+  - Logs pane: default visible? toggle key? keep F9?
+  - Any env vars/proxy or AV/code-signing constraints
