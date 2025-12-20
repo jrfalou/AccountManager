@@ -92,7 +92,21 @@ export default function CurrentBalances(props){
     if (!gridApi) return;
     gridApi.exportDataAsCsv({
       fileName: 'current_balances.csv',
-      allColumns: true
+      allColumns: true,
+      suppressQuotes: false,
+      // Include pinned bottom total row
+      skipPinnedTop: true,
+      skipPinnedBottom: false,
+      processCellCallback: (params) => {
+        const colId = params.column && params.column.getColId ? params.column.getColId() : params.column?.colId;
+        if (colId === 'accountBalance' || colId === 'groupBalance') {
+          const raw = (params.node && params.node.data) ? params.node.data[colId] : params.value;
+          if (raw === null || raw === undefined || raw === '') return '';
+          const num = Number(raw);
+          return Number.isFinite(num) ? num : '';
+        }
+        return params.value;
+      },
     });
   }, [gridApi]);
 

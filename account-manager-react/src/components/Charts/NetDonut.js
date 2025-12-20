@@ -2,12 +2,21 @@ import React, { useMemo, useCallback } from 'react';
 import ReactECharts from 'echarts-for-react';
 
 export default function NetDonut(props) {
-  const { title, data, themeMode = 'dark', onSliceClick } = props;
+  const { title, data, themeMode = 'dark', onSliceClick, height = 360 } = props;
   const isDark = themeMode !== 'light';
 
-  const option = useMemo(() => ({
+  const option = useMemo(() => {
+    // compute per-sign totals for percent-by-sign tooltips
+    const totals = (data || []).reduce((acc, d) => {
+      const signed = typeof d.signed === 'number' ? d.signed : d.value || 0;
+      if (signed >= 0) acc.pos += Math.abs(signed);
+      else acc.neg += Math.abs(signed);
+      return acc;
+    }, { pos: 0, neg: 0 });
+
+    return {
     backgroundColor: 'transparent',
-    title: {
+    title: title ? {
       text: title || '',
       left: 'center',
       textStyle: {
@@ -15,28 +24,35 @@ export default function NetDonut(props) {
         fontSize: 16,
         fontWeight: 'normal',
       },
-    },
+    } : undefined,
     tooltip: {
       trigger: 'item',
       formatter: params => {
-        // params.value is absolute; params.data.signed holds the signed value
-        const signed = params.data && typeof params.data.signed === 'number' ? params.data.signed : params.value;
-        const currency = '€ ';
-        const absFormatted = Math.abs(signed).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-        const signPrefix = signed < 0 ? '-' : '';
-        return `${params.name}<br/>${currency}${signPrefix}${absFormatted} (${params.percent}%)`;
+          // params.value is absolute; params.data.signed holds the signed value
+          const signed = params.data && typeof params.data.signed === 'number' ? params.data.signed : params.value;
+          const currency = '€ ';
+          const absVal = Math.abs(signed);
+          const signDenom = signed >= 0 ? (totals.pos || 0) : (totals.neg || 0);
+          const pctBySign = signDenom > 0 ? (absVal / signDenom) * 100 : 0;
+          const absFormatted = absVal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+          const signPrefix = signed < 0 ? '-' : '';
+          return `${params.name}<br/>${currency}${signPrefix}${absFormatted} (${pctBySign.toFixed(2)}%)`;
       },
     },
     legend: {
+      type: 'scroll',
       orient: 'horizontal',
       bottom: 0,
       textStyle: { color: isDark ? '#bdbdbd' : '#424242' },
+      itemWidth: 14,
+      itemHeight: 10,
     },
     series: [
       {
         name: title || '',
         type: 'pie',
         radius: ['50%', '70%'],
+        center: ['50%', '45%'],
         avoidLabelOverlap: true,
         itemStyle: {
           borderRadius: 4,
@@ -71,7 +87,8 @@ export default function NetDonut(props) {
         }),
       },
     ],
-  }), [title, data, isDark]);
+    };
+  }, [title, data, isDark]);
 
   const clickHandler = useCallback((params) => {
     if (onSliceClick && params && params.name) {
@@ -80,7 +97,7 @@ export default function NetDonut(props) {
   }, [onSliceClick]);
 
   const onEvents = useMemo(() => onSliceClick ? { click: clickHandler } : undefined, [onSliceClick, clickHandler]);
-  const chartStyle = useMemo(() => ({ height: 320, width: '100%' }), []);
+  const chartStyle = useMemo(() => ({ height, width: '100%' }), [height]);
 
   return (
     <ReactECharts

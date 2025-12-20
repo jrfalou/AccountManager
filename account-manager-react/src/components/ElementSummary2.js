@@ -1,9 +1,9 @@
 import React from 'react';
-import { Paper } from '@mui/material'
+import { Paper, Box, TextField, Typography, Checkbox, FormControlLabel } from '@mui/material'
 import Grid from '@mui/material/Grid';
 import { makeStyles } from '@mui/styles';
 
-import NetDonut from './Charts/NetDonut'
+import DonutPair from './Charts/DonutPair'
 
 //import from AgGrid
 import { AgGridReact } from 'ag-grid-react';
@@ -15,6 +15,9 @@ export default function ElementSummary2(props){
   const [gridApi, setGridApi] = React.useState();
   const [donutData1, setDonutData1] = React.useState([]);
   const [donutData2, setDonutData2] = React.useState([]);
+  const [minPercent, setMinPercent] = React.useState(10);
+  const [showIncome, setShowIncome] = React.useState(false);
+  const [showOutcome, setShowOutcome] = React.useState(true);
   const isDark = props.themeMode !== 'light';
   const divisor = (Number(props.summaryDivisor) && Number(props.summaryDivisor) !== 0) ? Number(props.summaryDivisor) : 1;
   const strongBorder = isDark ? '1px solid rgba(255,255,255,0.30)' : '1px solid rgba(0,0,0,0.24)';
@@ -53,6 +56,73 @@ export default function ElementSummary2(props){
     }
   };
 
+  // Fallback: compute donuts directly from incoming data when grid hasn't fired yet
+  React.useEffect(() => {
+    const rows = props.filteredBalances || [];
+    if (!rows || !rows.length) {
+      setDonutData1([]);
+      setDonutData2([]);
+      return;
+    }
+    const totals1 = new Map();
+    const totals2 = new Map();
+    rows.forEach(r => {
+      const name = r && r.name ? r.name : '(unknown)';
+      const n1 = (Number(r && r.net1 ? r.net1 : 0) || 0) / divisor;
+      const n2 = (Number(r && r.net2 ? r.net2 : 0) || 0) / divisor;
+      totals1.set(name, (totals1.get(name) || 0) + n1);
+      totals2.set(name, (totals2.get(name) || 0) + n2);
+    });
+    const arr1 = Array.from(totals1.entries()).map(([name, signed]) => ({ name, value: Math.abs(signed), signed }));
+    const arr2 = Array.from(totals2.entries()).map(([name, signed]) => ({ name, value: Math.abs(signed), signed }));
+    setDonutData1(arr1);
+    setDonutData2(arr2);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.filteredBalances, divisor]);
+
+  // Compute filtered donuts based on minPercent
+  const filteredDonuts = React.useMemo(() => {
+    const abs = d => Math.abs(typeof d.signed === 'number' ? d.signed : (d.value || 0));
+    const sign = d => ((typeof d.signed === 'number' ? d.signed : (d.value || 0)) >= 0 ? 1 : -1);
+
+    const partSums = data => {
+      let pos = 0, neg = 0;
+      data.forEach(d => { const v = typeof d.signed === 'number' ? d.signed : (d.value || 0); if (v >= 0) pos += Math.abs(v); else neg += Math.abs(v); });
+      return { pos, neg };
+    };
+
+    const pctSet = (data, threshold) => {
+      const { pos, neg } = partSums(data);
+      const names = new Set();
+      data.forEach(d => {
+        const vAbs = abs(d);
+        const s = sign(d);
+        const denom = s >= 0 ? pos : neg;
+        const pct = denom > 0 ? (vAbs / denom) * 100 : 0;
+        if (pct >= threshold) names.add(d.name);
+      });
+      return names;
+    };
+
+    const leftNames = pctSet(donutData1, minPercent);
+    const rightNames = new Set(leftNames);
+    // Add any donut2 categories above threshold in their own pos/neg partitions
+    pctSet(donutData2, minPercent).forEach(n => rightNames.add(n));
+
+    return {
+      left: donutData1.filter(d => leftNames.has(d.name)),
+      right: donutData2.filter(d => rightNames.has(d.name)),
+    };
+  }, [donutData1, donutData2, minPercent]);
+
+  // Apply Income/Outcome filtering by sign
+  const visibleDonuts = React.useMemo(() => {
+    const keep = d => (showIncome && d.signed >= 0) || (showOutcome && d.signed < 0);
+    return {
+      left: (filteredDonuts.left || []).filter(keep),
+      right: (filteredDonuts.right || []).filter(keep),
+    };
+  }, [filteredDonuts, showIncome, showOutcome]);
   const computeDonutData = (api) => {
     if (!api) return;
     const totals1 = new Map();
@@ -229,19 +299,35 @@ export default function ElementSummary2(props){
         </Paper> 
       </Grid>
       <Grid item xs={12}>
-        <NetDonut
-          title="Net 1"
-          data={donutData1}
-          themeMode={isDark ? 'dark' : 'light'}
-          onSliceClick={props.onDrilldown ? (name) => props.onDrilldown(name, 'net1') : undefined}
-        />
+        <Box display="flex" alignItems="center" gap={2} sx={{ mb: 1, flexWrap: 'wrap' }}>
+          <Typography variant="body2" sx={{ whiteSpace: 'nowrap' }}>Min %</Typography>
+          <TextField
+            type="number"
+            size="small"
+            value={minPercent}
+            onChange={(e) => {
+              const n = Number(e.target.value);
+              if (!Number.isNaN(n)) setMinPercent(Math.max(0, Math.min(50, n)));
+            }}
+            inputProps={{ step: 1, min: 0, max: 50 }}
+            sx={{ width: 80 }}
+          />
+          <FormControlLabel
+            control={<Checkbox size="small" checked={showIncome} onChange={(e) => setShowIncome(e.target.checked)} />}
+            label="Income"
+          />
+          <FormControlLabel
+            control={<Checkbox size="small" checked={showOutcome} onChange={(e) => setShowOutcome(e.target.checked)} />}
+            label="Outcome"
+          />
+        </Box>
       </Grid>
       <Grid item xs={12}>
-        <NetDonut
-          title="Net 2"
-          data={donutData2}
+        <DonutPair
+          dataLeft={visibleDonuts.left}
+          dataRight={visibleDonuts.right}
           themeMode={isDark ? 'dark' : 'light'}
-          onSliceClick={props.onDrilldown ? (name) => props.onDrilldown(name, 'net2') : undefined}
+          height={420}
         />
       </Grid>
     </Grid>

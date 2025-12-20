@@ -37,7 +37,8 @@ Donuts
 
 
 # Current Work
-No outstanding items from the previous plan.
+- Review the position of donuts labels when they're truncated on the outside
+- Make it possible to click on a donut slice to drill into a given group and display its subgroups
 
 ## Potential Improvements
 - Consider migrating from `moment` in the future if helpful.
