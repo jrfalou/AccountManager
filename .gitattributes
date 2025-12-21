@@ -1,0 +1,4 @@
+* text=auto eol=lf
+
+# Windows-only scripts should stay CRLF in working tree
+*.
