@@ -34,11 +34,11 @@ Donuts
 - Slices use absolute values; color reflects sign (green/red).
 - Tooltips show signed values with currency and percent of the visible total.
 - Emphasis labels tuned for compact UI.
+- Slice click drilldown: click a master group slice to show its subgroups in both donuts; click any subgroup slice to return to top level. Single-level depth. Min % threshold applies at sublevel; Income/Outcome is ignored while drilled, and changing it resets to top level.
 
 
 # Current Work
 - Review the position of donuts labels when they're truncated on the outside
-- Make it possible to click on a donut slice to drill into a given group and display its subgroups
 
 ## Potential Improvements
 - Consider migrating from `moment` in the future if helpful.

@@ -15,6 +15,7 @@ export default function ElementSummary2(props){
   const [gridApi, setGridApi] = React.useState();
   const [donutData1, setDonutData1] = React.useState([]);
   const [donutData2, setDonutData2] = React.useState([]);
+  const [drillGroupName, setDrillGroupName] = React.useState(null);
   const [minPercent, setMinPercent] = React.useState(10);
   const [showIncome, setShowIncome] = React.useState(false);
   const [showOutcome, setShowOutcome] = React.useState(true);
@@ -56,14 +57,43 @@ export default function ElementSummary2(props){
     }
   };
 
-  // Fallback: compute donuts directly from incoming data when grid hasn't fired yet
+  // If Income/Outcome toggles while drilled, reset to top level
   React.useEffect(() => {
+    if (drillGroupName) {
+      setDrillGroupName(null);
+    }
+  }, [showIncome, showOutcome]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const recomputeWithoutGrid = () => {
     const rows = props.filteredBalances || [];
     if (!rows || !rows.length) {
       setDonutData1([]);
       setDonutData2([]);
       return;
     }
+
+    // If drilled, compute from selected master group subgroups
+    if (drillGroupName) {
+      const row = rows.find(r => r && r.name === drillGroupName);
+      if (row && Array.isArray(row.groups)) {
+        const arr1 = row.groups.map(g => {
+          const signed = (Number(g && g.balances && g.balances.net1) || 0) / divisor;
+          return { name: g.name, value: Math.abs(signed), signed };
+        });
+        const arr2 = row.groups.map(g => {
+          const signed = (Number(g && g.balances && g.balances.net2) || 0) / divisor;
+          return { name: g.name, value: Math.abs(signed), signed };
+        });
+        setDonutData1(arr1);
+        setDonutData2(arr2);
+        return;
+      } else {
+        // Fallback to top-level if not found
+        setDrillGroupName(null);
+      }
+    }
+
+    // Top-level aggregation by name
     const totals1 = new Map();
     const totals2 = new Map();
     rows.forEach(r => {
@@ -77,8 +107,13 @@ export default function ElementSummary2(props){
     const arr2 = Array.from(totals2.entries()).map(([name, signed]) => ({ name, value: Math.abs(signed), signed }));
     setDonutData1(arr1);
     setDonutData2(arr2);
+  };
+
+  // Fallback: compute donuts directly from incoming data when grid hasn't fired yet or when drilling
+  React.useEffect(() => {
+    recomputeWithoutGrid();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [props.filteredBalances, divisor]);
+  }, [props.filteredBalances, divisor, drillGroupName]);
 
   // Compute filtered donuts based on minPercent
   const filteredDonuts = React.useMemo(() => {
@@ -117,14 +152,26 @@ export default function ElementSummary2(props){
 
   // Apply Income/Outcome filtering by sign
   const visibleDonuts = React.useMemo(() => {
+    // While drilled, ignore Income/Outcome filter
+    if (drillGroupName) {
+      return {
+        left: filteredDonuts.left || [],
+        right: filteredDonuts.right || [],
+      };
+    }
     const keep = d => (showIncome && d.signed >= 0) || (showOutcome && d.signed < 0);
     return {
       left: (filteredDonuts.left || []).filter(keep),
       right: (filteredDonuts.right || []).filter(keep),
     };
-  }, [filteredDonuts, showIncome, showOutcome]);
+  }, [filteredDonuts, showIncome, showOutcome, drillGroupName]);
   const computeDonutData = (api) => {
     if (!api) return;
+    // If drilled, compute from props subgroups instead of grid
+    if (drillGroupName) {
+      recomputeWithoutGrid();
+      return;
+    }
     const totals1 = new Map();
     const totals2 = new Map();
     api.forEachNodeAfterFilterAndSort(node => {
@@ -328,6 +375,22 @@ export default function ElementSummary2(props){
           dataRight={visibleDonuts.right}
           themeMode={isDark ? 'dark' : 'light'}
           height={420}
+          onSliceClick={({ name }) => {
+            if (!name) return;
+            // If already drilled, any slice click returns to top-level
+            if (drillGroupName) {
+              setDrillGroupName(null);
+              recomputeWithoutGrid();
+              return;
+            }
+            // Only drill if clicked name matches a master group that has subgroups
+            const rows = props.filteredBalances || [];
+            const row = rows.find(r => r && r.name === name);
+            if (row && Array.isArray(row.groups) && row.groups.length > 0) {
+              setDrillGroupName(name);
+              recomputeWithoutGrid();
+            }
+          }}
         />
       </Grid>
     </Grid>

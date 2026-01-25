@@ -1,8 +1,8 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useCallback } from 'react';
 import ReactECharts from 'echarts-for-react';
 
 export default function DonutPair(props) {
-  const { dataLeft = [], dataRight = [], themeMode = 'dark', height = 400, labelMinPercent = 15 } = props;
+  const { dataLeft = [], dataRight = [], themeMode = 'dark', height = 400, labelMinPercent = 15, onSliceClick } = props;
   const isDark = themeMode !== 'light';
 
   const option = useMemo(() => {
@@ -245,12 +245,27 @@ export default function DonutPair(props) {
     };
   }, [dataLeft, dataRight, themeMode, labelMinPercent]);
 
+  const onEvents = useMemo(() => {
+    const handleClick = (params) => {
+      if (!onSliceClick) return;
+      if (!params || params.componentType !== 'series' || params.seriesType !== 'pie') return;
+      const name = params.name;
+      const seriesName = params.seriesName; // 'Net1' | 'Net2'
+      const signed = params.data && typeof params.data.signed === 'number' ? params.data.signed : 0;
+      if (typeof name === 'string' && name.length > 0) {
+        onSliceClick({ name, seriesName, signed });
+      }
+    };
+    return { click: handleClick };
+  }, [onSliceClick]);
+
   return (
     <ReactECharts
       option={option}
       notMerge
       lazyUpdate
       theme={isDark ? 'dark' : undefined}
+      onEvents={onEvents}
       style={{ height, width: '100%' }}
     />
   );
