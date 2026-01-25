@@ -1,6 +1,7 @@
 import json
 import itertools
 import subprocess
+import os
 from flask import Flask, request
 from flask_cors import CORS
 
@@ -12,15 +13,12 @@ class FlaskApi:
         self.app = Flask(__name__)
         self.app.debug = debug_mode
         self.app.config['JSON_SORT_KEYS'] = False
-        cors = CORS(self.app,
-                    resources={
-                        r"/*": {
-                            "origins": [
-                                "http://localhost:3000",
-                                "http://192.168.0.23:3000",
-                                "http://localhost:5000",
-                                "http://192.168.0.23:5000"
-                            ]}})
+        allowed = os.environ.get(
+            'ALLOWED_ORIGINS',
+            'http://localhost:3000,http://127.0.0.1:3000,http://localhost:5000,http://127.0.0.1:5000'
+        )
+        origins = [o.strip() for o in allowed.split(',') if o.strip()]
+        cors = CORS(self.app, resources={r"/*": {"origins": origins}})
 
         self.session = session
         self.fx_helper = fx_helper

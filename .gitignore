@@ -1,3 +1,6 @@
+AccountManager_flaskApi/*.db
+AccountManager_flaskApi/*.db-journal
+account-manager-react/build/
 *.pyc
 *.db
 *.swp

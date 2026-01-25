@@ -104,9 +104,8 @@ class App extends Component {
   }
 
   doFetch = (fetchType) => {
-    // var mainPath = "http://localhost:4996/";
-    var mainPath = "http://192.168.68.120:4996/";
-    var fullPath = mainPath.concat(fetchType);
+    const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4996/';
+    var fullPath = apiBase.concat(fetchType);
     
     fetch(fullPath)
     .then(res => res.json())
@@ -155,9 +154,8 @@ class App extends Component {
   }
 
   doPost = (fetchType, elements) => {
-    // var mainPath = "http://localhost:4996/";
-    var mainPath = "http://192.168.68.120:4996/";
-    var fullPath = mainPath.concat(fetchType);
+    const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4996/';
+    var fullPath = apiBase.concat(fetchType);
     
     fetch(fullPath, {
       method: 'POST',
