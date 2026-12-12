@@ -3,6 +3,7 @@ AccountManager_flaskApi/*.db-journal
 account-manager-react/build/
 *.pyc
 *.db
+*.db_bkup
 *.swp
 *.log
 commit.msg
