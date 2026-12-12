@@ -66,7 +66,7 @@ class FlaskApi:
                 # log_proxy('info', logger,
                 #           '<refresh_all_accounts_from_files>',
                 #           str(onedrive_resync))
-                onedrive_sync = subprocess.check_output('/usr/bin/onedrive --sync', shell=True)
+                onedrive_sync = subprocess.check_output('/usr/local/bin/onedrive --sync', shell=True)
                 onedrive_sync = onedrive_sync.decode("utf-8").split('\n')
                 if len(onedrive_sync) > 3:
                     for new_file in onedrive_sync[2:-1]:

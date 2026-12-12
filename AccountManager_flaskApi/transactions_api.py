@@ -2,7 +2,7 @@ import datetime
 import pandas as pd
 from flask import jsonify
 from sqlalchemy import desc
-from database_setup import Transaction
+from database_setup import Transaction, FxRate
 from utils import log_proxy, get_logger
 
 class TransactionsHelper:
@@ -42,19 +42,31 @@ class TransactionsHelper:
             self.transactions_df = pd.concat([self.transactions_df, new_transactions])
 
     def compute_credit_debit_df(self, df):
+        account_ccies = {acc: self.accounts_helper.get_account_ccy(acc) for acc in df['account'].unique()}
+        df['account_ccy'] = df['account'].map(account_ccies)
         for ccy in self.supported_currencies:
+            df['fx_pair'] = df['account_ccy'] + '/' + ccy
+            df['fx_id'] = df['fx_pair'] + '_' + pd.to_datetime(df['date']).dt.strftime('%Y-%m-%d')
+            df['fx_rate'] = df['fx_id'].map(self.fx_helper.fxRates_db)    
+            fill_mask = df['fx_rate'].isna() & (df['account_ccy'] != ccy)
+            df.loc[fill_mask, 'fx_rate'] = df.loc[fill_mask].apply(
+                lambda row: FxRate(
+                    fx_pair=row['fx_pair'],
+                    rate_dt=row['date'],
+                    rate_val=self.fx_helper.get_rate(
+                        row['fx_pair'], 
+                        datetime.datetime(row['date'].year, row['date'].month, row['date'].day)))
+                , axis=1)
+
             df['credit_' + ccy] = df.apply(
-                lambda row: (-row['amount'] if row['amount'] < 0 else 0) * (1 if self.accounts_helper.get_account_ccy(row['account']) == ccy  
-                else self.fx_helper.get_rate(
-                    self.accounts_helper.get_account_ccy(row['account']) + '/' + ccy, 
-                    datetime.datetime(row['date'].year, row['date'].month, row['date'].day)))
+                lambda row: (-row['amount'] if row['amount'] < 0 else 0)
+                * (1 if row['account_ccy'] == ccy else row['fx_rate'].rate_val)
             , axis=1)
             df['debit_' + ccy] = df.apply(
-                lambda row: (-row['amount'] if row['amount'] > 0 else 0) * (1 if self.accounts_helper.get_account_ccy(row['account']) == ccy  
-                else self.fx_helper.get_rate(
-                    self.accounts_helper.get_account_ccy(row['account']) + '/' + ccy, 
-                    datetime.datetime(row['date'].year, row['date'].month, row['date'].day)))
+                lambda row: (-row['amount'] if row['amount'] > 0 else 0)
+                * (1 if row['account_ccy'] == ccy else row['fx_rate'].rate_val)
             , axis=1)
+        df.drop(columns=['account_ccy', 'fx_pair', 'fx_id', 'fx_rate'], inplace=True)
 
     def complete_transaction_with_ccy(self, transaction):
         transaction_list = transaction.to_datarow()

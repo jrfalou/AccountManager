@@ -296,19 +296,28 @@ class AccountsHelper:
                         lambda row: -float(str(row['amount']).replace(',', '.')), axis=1)
                     df['balance'] = -1
             elif account_name.lower().startswith('bourso'):
+                mode0 = datetime.fromtimestamp(path.getctime(current_file)) < datetime(2022, 1, 10)
+                mode1 = datetime.fromtimestamp(path.getctime(current_file)) < datetime(2026, 12, 12)
                 df = pd.read_csv(
                     current_file,
                     header=0,
                     delimiter=';',
-                    encoding='latin1' \
-                        if datetime.fromtimestamp(path.getctime(current_file)) < datetime(2022, 1, 10)\
-                        else None,  # this used to be necessary to handle accents but for some reason it's not from January 2022...
-                    parse_dates=['dateOp', 'dateVal']).rename(
+                    encoding='latin1' if mode0 else None,  # this used to be necessary to handle accents but for some reason it's not from January 2022...
+                    parse_dates=['dateOp', 'dateVal'] if mode1 else ['Date Opération', 'Date Valeur'])
+
+                if mode1:
+                    df = df.rename(                        
                         columns={
                             'dateOp': 'date',
                             'label': 'description',
-                            'accountbalance': 'balance'
-                    })
+                            'accountbalance': 'balance'})
+                else:
+                    df = df.rename(
+                        columns={
+                            'Date Opération': 'date',
+                            'Libellé': 'description',
+                            'Solde': 'amount',
+                            'Solde.1': 'balance'})
                 # remove accents
                 cols = df.select_dtypes(include=[np.object_]).columns
                 df[cols] = df[cols].apply(
@@ -325,7 +334,8 @@ class AccountsHelper:
                 # mark as tmp opertions with value date as they will be renamed in the next file and would create dupes
                 if account_name in ['Bourso_current', 'Bourso_joint']:
                     df['balance'] = 0
-                    df.loc[df['dateVal'].isna(), 'description'] = 'TMP_' + df.loc[df['dateVal'].isna(), 'description']
+                    tmp_mask = df['dateVal'].isna() if mode1 else df['Date Valeur'].isna()
+                    df.loc[tmp_mask, 'description'] = 'TMP_' + df.loc[tmp_mask, 'description']
 
             elif account_name.lower().startswith('ccf'):
                 dateparse = lambda x: datetime.strptime(x, '%d/%m/%Y').date()
